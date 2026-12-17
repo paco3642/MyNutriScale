@@ -1,4 +1,4 @@
-<!doctype html>
+ <!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -120,7 +120,12 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem("balance." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v){ localStorage.setItem("balance." + k, JSON.stringify(v)); }
 };
-let decoder = store.get("decoder", null);       // interprétation retenue
+// Format de la Bewell BW-SCF5 (MyNutriScale), relevé sur la balance :
+// trame de 7 octets sur FFE1 « 08 07 07 B0 SS PP PP » — PP PP = poids en g (gros-boutiste),
+// SS = 01 quand la pesée est stable (00 pendant qu'elle varie, à confirmer).
+const BW_SCF5 = {charUuid: "0000ffe1-0000-1000-8000-00805f9b34fb", type: "int", offset: 5, len: 2, le: false, signed: true, div: 1};
+let decoder = store.get("decoder", null) || BW_SCF5;  // interprétation retenue
+let stable = null;
 let labels  = store.get("labels", []);          // [{uuid, hex, grams}]
 let history = store.get("history", []);         // [{t, grams, food}]
 let tare = 0;
@@ -211,7 +216,9 @@ function showWeight(){
       : "Connecte la balance pour commencer";
   } else {
     $("weight").textContent = fmtG(Math.round((current - tare) * 10) / 10);
-    $("weightSub").textContent = tare ? `Tare : ${fmtG(tare)} (appuie de nouveau pour l'annuler)` : "";
+    const st = stable === null ? "" : stable ? "Stable ✓" : "Pesée en cours…";
+    const tr = tare ? `Tare : ${fmtG(tare)} (appuie de nouveau pour l'annuler)` : "";
+    $("weightSub").textContent = [st, tr].filter(Boolean).join(" · ");
   }
   $("btnSave").disabled = current === null;
   $("btnTare").disabled = current === null;
@@ -309,7 +316,11 @@ function onFrame(uuid, b){
   const hex = toHex(b), a = asciiOf(b);
   log(`[${shortUuid(uuid)}] ${hex}${a ? `  "${a}"` : ""}`, uuid + hex);
   const g = decode(uuid, b);
-  if (g !== null && Number.isFinite(g)) { current = g; showWeight(); }
+  if (g !== null && Number.isFinite(g)) {
+    stable = (decoder === BW_SCF5 || JSON.stringify(decoder) === JSON.stringify(BW_SCF5)) && b.length === 7 && b[0] === 0x08
+      ? b[4] === 1 : null;
+    current = g; showWeight();
+  }
   $("btnLabel").disabled = false;
   if ($("setup").open) renderDecoder();
 }
@@ -433,7 +444,7 @@ $("candidates").onclick = e => {
 };
 $("btnResetDecoder").onclick = () => {
   if (!confirm("Oublier le décodage et les poids associés ?")) return;
-  decoder = null; labels = []; store.set("decoder", null); store.set("labels", []); current = null;
+  decoder = BW_SCF5; labels = []; store.set("decoder", null); store.set("labels", []); current = null;
   renderDecoder(); showWeight();
 };
 $("setup").ontoggle = () => { if ($("setup").open) renderDecoder(); };
