@@ -1,4 +1,4 @@
- <!doctype html>
+<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -6,129 +6,323 @@
 <meta name="theme-color" content="#1f6f5c">
 <title>Ma balance</title>
 <style>
-  :root{--bg:#f4f6f5;--card:#fff;--ink:#1b2421;--mute:#6b7773;--acc:#1f6f5c;--acc2:#e7f2ee;--line:#dde3e1;--bad:#b3402f}
-  @media (prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2321;--ink:#e8eeec;--mute:#93a19c;--acc:#5cc3a6;--acc2:#20332d;--line:#2c3734;--bad:#ff8a75}}
+  :root{--bg:#f4f6f5;--card:#fff;--ink:#1b2421;--mute:#5f6b67;--acc:#1f6f5c;--acc2:#e7f2ee;--line:#dde3e1;--bad:#b3402f;
+        --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--grid:#e6e9e8}
+  @media (prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2321;--ink:#e8eeec;--mute:#9aa8a3;--acc:#5cc3a6;--acc2:#20332d;--line:#2c3734;--bad:#ff8a75;
+        --s1:#3987e5;--s2:#d95926;--s3:#199e70;--grid:#2a3431}}
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--acc);color:#fff}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:76px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--acc);color:#fff;position:sticky;top:0;z-index:5}
   @media (prefers-color-scheme:dark){header{color:#0c1512}}
-  h1{font-size:1.15rem;margin:0}
-  #status{font-size:.85rem;opacity:.9}
-  main{max-width:640px;margin:0 auto;padding:12px}
+  h1{font-size:1.1rem;margin:0}
+  #status{font-size:.82rem;opacity:.9;text-align:right}
+  main{max-width:680px;margin:0 auto;padding:12px}
+  .tab{display:none}.tab.on{display:block}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
   .weight{text-align:center}
-  #weight{font-size:4.2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin:8px 0 2px}
+  #weight{font-size:3.8rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin:4px 0 2px}
   #weightSub{color:var(--mute);font-size:.9rem;min-height:1.2em}
-  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
   button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:#fff;cursor:pointer}
   @media (prefers-color-scheme:dark){button{color:#0c1512}}
   button:disabled{opacity:.4;cursor:default}
   button.ghost{background:var(--acc2);color:var(--ink)}
+  button.small{padding:5px 10px;font-size:.82rem}
   input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-width:0}
-  label{display:block;font-size:.9rem;color:var(--mute);margin:8px 0 4px}
+  label{display:block;font-size:.88rem;color:var(--mute);margin:8px 0 4px}
   h2{font-size:1rem;margin:0 0 8px}
+  h3{font-size:.92rem;margin:12px 0 4px}
   summary{font-weight:600;cursor:pointer}
   ul{list-style:none;margin:0;padding:0}
-  li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+  li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem}
   li:last-child{border-bottom:0}
-  .mute{color:var(--mute);font-size:.85rem}
+  .mute{color:var(--mute);font-size:.84rem}
   .mono{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;word-break:break-all}
-  pre#log{max-height:280px;overflow:auto;background:var(--bg);border-radius:10px;padding:8px;white-space:pre-wrap}
+  pre#log{max-height:260px;overflow:auto;background:var(--bg);border-radius:10px;padding:8px;white-space:pre-wrap}
   .flex{display:flex;gap:8px;align-items:center}
-  .flex>input{flex:1}
+  .flex>input,.flex>select{flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+  .grid4 b{display:block;font-size:1.1rem;font-variant-numeric:tabular-nums}
+  .grid4 span{font-size:.75rem;color:var(--mute)}
   .ok{color:var(--acc);font-weight:600}
   .bad{color:var(--bad)}
-  li button{padding:4px 10px;font-size:.8rem}
+  .pick{cursor:pointer}
+  .pick:hover{background:var(--acc2)}
+  .tag{font-size:.7rem;padding:1px 6px;border-radius:6px;background:var(--acc2);color:var(--mute);margin-left:4px}
+  .sel{background:var(--acc2);border-radius:10px;padding:10px;margin-top:8px}
+  .bar{height:10px;background:var(--grid);border-radius:5px;overflow:hidden;margin:6px 0}
+  .bar>div{height:100%;background:var(--acc);border-radius:5px}
+  .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:5}
+  nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:10px 4px 12px;font-size:.78rem}
+  nav button b{display:block;font-size:1.25rem;font-weight:400}
+  nav button.on{color:var(--acc);font-weight:600}
+  #toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 16px;border-radius:10px;font-size:.9rem;display:none;z-index:9;max-width:90vw;text-align:center}
+  .chartWrap{position:relative}
+  .chartWrap svg{width:100%;height:auto;display:block}
+  .chartWrap text{fill:var(--mute);font-size:12px}
+  #tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.82rem;display:none;white-space:nowrap;box-shadow:0 2px 8px #0002}
+  .stack{display:flex;gap:2px;height:16px;margin:8px 0}
+  .stack>div{height:100%}
+  .stack>div:first-child{border-radius:4px 0 0 4px}.stack>div:last-child{border-radius:0 4px 4px 0}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th,td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+  td.r,th.r{text-align:right}
+  #printArea{display:none}
+  @media print{
+    body{background:#fff;color:#000;padding:0}
+    body>*:not(#printArea){display:none!important}
+    #printArea{display:block}
+    #printArea table{font-size:10pt}
+    #printArea h1{font-size:16pt;margin:0 0 4px}
+    #printArea h2{font-size:12pt;margin:14px 0 4px}
+    #printArea tr.tot td{font-weight:700}
+  }
 </style>
 </head>
 <body>
 <header><h1>Ma balance</h1><span id="status">Déconnectée</span></header>
 <main>
 
-<section class="card weight">
-  <div id="weight">--</div>
-  <div id="weightSub">Connecte la balance pour commencer</div>
-  <div class="row">
-    <button id="btnConnect">Connecter la balance</button>
-    <button id="btnTare" class="ghost" disabled>Tare</button>
+<!-- ================= PESÉE ================= -->
+<section class="tab on" id="tab-weigh">
+  <div class="card weight">
+    <div id="weight">--</div>
+    <div id="weightSub">Connecte la balance pour commencer</div>
+    <div class="row">
+      <button id="btnConnect">Connecter la balance</button>
+      <button id="btnTare" class="ghost" disabled>Tare</button>
+    </div>
   </div>
-  <div class="flex" style="margin-top:12px">
-    <input id="foodName" placeholder="Aliment (facultatif)">
-    <button id="btnSave" disabled>Enregistrer</button>
+
+  <div class="card">
+    <h2>Aliment</h2>
+    <input id="foodSearch" type="search" placeholder="Rechercher un aliment (ex. riz, poulet…)" style="width:100%" autocomplete="off">
+    <ul id="foodResults"></ul>
+    <div class="row" style="justify-content:flex-start">
+      <button id="btnOff" class="ghost small">Chercher en ligne (Open Food Facts)</button>
+      <button id="btnNewFood" class="ghost small">Créer un aliment</button>
+    </div>
+    <div id="newFood" class="sel" style="display:none">
+      <label for="nfName">Nom de l'aliment</label>
+      <input id="nfName" style="width:100%">
+      <p class="mute" style="margin:6px 0 0">Valeurs pour 100 g (voir l'étiquette du paquet) :</p>
+      <div class="grid4" style="text-align:left">
+        <div><label for="nfKcal">kcal</label><input id="nfKcal" type="number" step="any" inputmode="decimal" style="width:100%"></div>
+        <div><label for="nfP">Protéines</label><input id="nfP" type="number" step="any" inputmode="decimal" style="width:100%"></div>
+        <div><label for="nfG">Glucides</label><input id="nfG" type="number" step="any" inputmode="decimal" style="width:100%"></div>
+        <div><label for="nfL">Lipides</label><input id="nfL" type="number" step="any" inputmode="decimal" style="width:100%"></div>
+      </div>
+      <div class="row" style="justify-content:flex-start"><button id="btnSaveFood" class="small">Enregistrer l'aliment</button><button id="btnCancelFood" class="ghost small">Annuler</button></div>
+    </div>
+    <div id="selFood"></div>
+  </div>
+
+  <div class="card">
+    <h2>Repas en cours</h2>
+    <div class="flex"><label for="mealCat" style="margin:0">Repas</label><select id="mealCat"></select></div>
+    <ul id="mealItems" style="margin-top:8px"></ul>
+    <div id="mealTotal"></div>
+    <div class="row">
+      <button id="btnValidate" disabled>Valider le repas</button>
+      <button id="btnClearMeal" class="ghost" disabled>Vider</button>
+    </div>
   </div>
 </section>
 
-<section class="card">
-  <h2>Historique des pesées</h2>
-  <ul id="history"></ul>
-  <div class="row"><button id="btnClearHist" class="ghost">Effacer l'historique</button></div>
+<!-- ================= JOURNAL ================= -->
+<section class="tab" id="tab-journal">
+  <div class="card">
+    <div class="flex">
+      <button id="dayPrev" class="ghost small">◀</button>
+      <input id="dayPick" type="date" style="text-align:center">
+      <button id="dayNext" class="ghost small">▶</button>
+    </div>
+    <div id="daySummary" style="margin-top:10px"></div>
+  </div>
+  <div id="dayMeals"></div>
 </section>
 
-<details class="card" id="setup">
-  <summary>Réglage du décodage du poids</summary>
-  <p id="decoderState" class="mute"></p>
-  <p class="mute">Pose un objet de poids connu sur la balance, attends que l'affichage soit stable, saisis le poids affiché par la balance, puis associe-le. Fais-le avec au moins deux poids différents (et une fois à vide).</p>
-  <label for="knownWeight">Poids affiché par la balance (g)</label>
-  <div class="flex">
-    <input id="knownWeight" type="number" step="any" inputmode="decimal" placeholder="ex. 250">
-    <button id="btnLabel" disabled>Associer la dernière trame</button>
+<!-- ================= BILAN ================= -->
+<section class="tab" id="tab-stats">
+  <div class="card">
+    <div class="flex">
+      <h2 style="margin:0;flex:1">Calories par jour</h2>
+      <select id="period"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select>
+    </div>
+    <div class="chartWrap" id="chartWrap"><div id="tip"></div></div>
+    <p class="mute" id="chartNote" style="margin:4px 0 0"></p>
+    <details style="margin-top:6px"><summary class="mute">Voir en tableau</summary><div id="statsTable"></div></details>
   </div>
-  <ul id="labels" style="margin-top:8px"></ul>
-  <h2 style="margin-top:14px">Interprétations possibles</h2>
-  <ul id="candidates"></ul>
-  <div class="row"><button id="btnResetDecoder" class="ghost">Réinitialiser le décodage</button></div>
-</details>
+  <div class="card">
+    <h2>Moyennes sur la période</h2>
+    <div id="statsAvg"></div>
+  </div>
+  <div class="card">
+    <h2>Partager avec un médecin ou un nutritionniste</h2>
+    <p class="mute">Exporte le journal de la période choisie ci-dessus.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button id="btnPrint">Rapport à imprimer / PDF</button>
+      <button id="btnCsv" class="ghost">Tableau CSV (Excel)</button>
+    </div>
+  </div>
+</section>
 
-<details class="card">
-  <summary>Données brutes Bluetooth</summary>
-  <label>Services et caractéristiques détectés</label>
-  <ul id="chars" class="mono"></ul>
-  <label for="extraUuid">UUID des services de la balance (un ou plusieurs, séparés par des virgules), puis Déconnecter / Connecter</label>
-  <input id="extraUuid" placeholder="ex. ffe0, 0000ffe0-0000-1000-8000-00805f9b34fb" style="width:100%">
-  <label for="writeChar">Envoyer une commande (hexadécimal)</label>
-  <select id="writeChar" style="width:100%;margin-bottom:6px"></select>
-  <div class="flex">
-    <input id="writeHex" placeholder="ex. AC 02 FF">
-    <button id="btnWrite" disabled>Envoyer</button>
+<!-- ================= PROFIL ================= -->
+<section class="tab" id="tab-profile">
+  <div class="card">
+    <h2>Mon profil</h2>
+    <div class="grid2">
+      <div><label for="pSex">Sexe</label><select id="pSex" style="width:100%"><option value="f">Femme</option><option value="m">Homme</option></select></div>
+      <div><label for="pAge">Âge (ans)</label><input id="pAge" type="number" inputmode="numeric" style="width:100%"></div>
+      <div><label for="pHeight">Taille (cm)</label><input id="pHeight" type="number" inputmode="numeric" style="width:100%"></div>
+      <div><label for="pWeight">Poids (kg)</label><input id="pWeight" type="number" step="any" inputmode="decimal" style="width:100%"></div>
+    </div>
+    <label for="pPal">Activité physique</label>
+    <select id="pPal" style="width:100%">
+      <option value="1.2">Sédentaire (peu ou pas de sport)</option>
+      <option value="1.375">Légère (1 à 3 séances par semaine)</option>
+      <option value="1.55">Modérée (3 à 5 séances par semaine)</option>
+      <option value="1.725">Active (6 à 7 séances par semaine)</option>
+      <option value="1.9">Très active (travail physique + sport)</option>
+    </select>
+    <label for="pGoal">Objectif personnalisé (kcal/jour, facultatif)</label>
+    <input id="pGoal" type="number" inputmode="numeric" placeholder="laisser vide = calcul automatique" style="width:100%">
+    <div id="needs" class="sel"></div>
   </div>
-  <label class="flex" style="color:var(--ink)"><input type="checkbox" id="sendOnConnect"> Envoyer cette commande à chaque connexion</label>
-  <label>Journal (les trames identiques successives sont regroupées)</label>
-  <pre id="log" class="mono"></pre>
-  <div class="row">
-    <button id="btnCopyLog" class="ghost">Copier le journal</button>
-    <button id="btnClearLog" class="ghost">Vider le journal</button>
-  </div>
-</details>
 
-<p class="mute" style="text-align:center">Fonctionne avec Chrome (Android, Windows, macOS). Bluetooth et localisation doivent être activés.</p>
+  <div class="card">
+    <h2>Mes aliments enregistrés</h2>
+    <ul id="customFoods"></ul>
+  </div>
+
+  <div class="card">
+    <h2>Sauvegarde</h2>
+    <p class="mute">Tes données restent dans ce navigateur. Fais une sauvegarde de temps en temps, notamment avant de changer de téléphone.</p>
+    <div class="row" style="justify-content:flex-start">
+      <button id="btnBackup" class="ghost">Exporter mes données</button>
+      <button id="btnRestore" class="ghost">Importer une sauvegarde</button>
+      <input id="restoreFile" type="file" accept=".json,application/json" style="display:none">
+    </div>
+  </div>
+
+  <details class="card" id="setup">
+    <summary>Balance : réglage du décodage</summary>
+    <p id="decoderState" class="mute"></p>
+    <p class="mute">Pose un objet de poids connu, attends que l'affichage soit stable, saisis le poids affiché par la balance, puis associe-le (au moins deux poids différents).</p>
+    <label for="knownWeight">Poids affiché par la balance (g)</label>
+    <div class="flex">
+      <input id="knownWeight" type="number" step="any" inputmode="decimal" placeholder="ex. 250">
+      <button id="btnLabel" disabled>Associer la dernière trame</button>
+    </div>
+    <ul id="labels" style="margin-top:8px"></ul>
+    <h3>Interprétations possibles</h3>
+    <ul id="candidates"></ul>
+    <div class="row"><button id="btnResetDecoder" class="ghost">Revenir au format BW-SCF5</button></div>
+  </details>
+
+  <details class="card">
+    <summary>Balance : données brutes Bluetooth</summary>
+    <label>Services et caractéristiques détectés</label>
+    <ul id="chars" class="mono"></ul>
+    <label for="extraUuid">UUID des services de la balance (séparés par des virgules), puis Déconnecter / Connecter</label>
+    <input id="extraUuid" placeholder="ex. ffe0, 0000ffe0-0000-1000-8000-00805f9b34fb" style="width:100%">
+    <label for="writeChar">Envoyer une commande (hexadécimal)</label>
+    <select id="writeChar" style="width:100%;margin-bottom:6px"></select>
+    <div class="flex">
+      <input id="writeHex" placeholder="ex. AC 02 FF">
+      <button id="btnWrite" disabled>Envoyer</button>
+    </div>
+    <label class="flex" style="color:var(--ink)"><input type="checkbox" id="sendOnConnect"> Envoyer cette commande à chaque connexion</label>
+    <label>Journal (les trames identiques successives sont regroupées)</label>
+    <pre id="log" class="mono"></pre>
+    <div class="row">
+      <button id="btnCopyLog" class="ghost">Copier le journal</button>
+      <button id="btnClearLog" class="ghost">Vider le journal</button>
+    </div>
+  </details>
+
+  <p class="mute" style="text-align:center">Valeurs nutritionnelles de la base intégrée : moyennes indicatives pour 100 g, inspirées de la table Ciqual (ANSES). Pour un produit précis, utilise l'étiquette ou Open Food Facts.</p>
+</section>
 </main>
+
+<nav>
+  <button data-tab="weigh" class="on"><b>⚖</b>Pesée</button>
+  <button data-tab="journal"><b>📒</b>Journal</button>
+  <button data-tab="stats"><b>📊</b>Bilan</button>
+  <button data-tab="profile"><b>👤</b>Profil</button>
+</nav>
+<div id="toast"></div>
+<div id="printArea"></div>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 
-// Services courants des balances / modules BLE génériques (Web Bluetooth exige de les déclarer)
-const KNOWN_SERVICES = [
-  0x181d, 0x181b, 0x180a, 0x180f, 0x1800, 0x1801,
-  0xffe0, 0xfff0, 0xffb0, 0xffc0, 0xffd0, 0xff00, 0xffa0, 0xfee7, 0xae00, 0x1910, 0xfe59,
-  "6e400001-b5a3-f393-e0a9-e50e24dcca9e",  // Nordic UART
-  "0000fff0-0000-1000-8000-00805f9b34fb"
-];
+// =====================================================================
+// Base d'aliments intégrée : [nom, kcal, protéines, glucides, lipides] pour 100 g
+// Valeurs moyennes indicatives (ordre de grandeur Ciqual).
+// =====================================================================
+const BASE_FOODS = [
+  ["Riz blanc cuit",140,2.7,30.5,0.4],["Riz complet cuit",145,3.2,30,1.1],["Pâtes cuites",150,5.2,29.5,0.9],
+  ["Pâtes complètes cuites",140,5.5,26,1],["Semoule de blé cuite",115,3.9,23,0.3],["Quinoa cuit",120,4.4,21,1.9],
+  ["Pomme de terre cuite à l'eau",80,1.9,17,0.1],["Purée de pommes de terre",85,1.9,12.5,3],["Frites",240,3.3,31,11],
+  ["Patate douce cuite",85,1.6,18,0.2],["Lentilles cuites",115,9,16,0.5],["Pois chiches cuits",140,8,19,2.5],
+  ["Haricots rouges cuits",115,8.5,15,0.5],["Pain baguette",270,9,55,1.3],["Pain complet",240,9,44,2.5],
+  ["Pain de mie",270,8.5,48,4.5],["Biscotte",400,11,75,6],["Flocons d'avoine",370,13,58,7],["Muesli",370,9,62,7],
+  ["Corn flakes",380,7,84,1],["Farine de blé",345,10,72,1.2],
+  ["Carotte crue",36,0.8,7.6,0.3],["Carotte cuite",30,0.6,6,0.2],["Tomate",19,0.9,3,0.3],["Concombre",13,0.6,2,0.1],
+  ["Courgette cuite",18,1.2,2.5,0.3],["Haricots verts cuits",30,2,4,0.2],["Brocoli cuit",30,2.5,2.5,0.5],
+  ["Chou-fleur cuit",25,2,2.5,0.3],["Épinards cuits",25,3,1,0.5],["Salade verte (laitue)",15,1.3,1.5,0.2],
+  ["Poivron",25,0.9,4.5,0.3],["Oignon",35,1.2,6.5,0.2],["Champignons de Paris",22,3,0.5,0.3],["Petits pois cuits",70,5.5,9,0.6],
+  ["Maïs doux",100,3,17,1.5],["Aubergine cuite",25,1,3.5,0.3],["Avocat",205,1.6,1,20],["Poireau cuit",25,1,4,0.3],
+  ["Betterave cuite",45,1.5,8.5,0.1],["Soupe de légumes",35,1,5,1],["Ratatouille",50,1,5,2.8],
+  ["Pomme",53,0.3,11.5,0.2],["Banane",90,1.1,20,0.2],["Orange",45,0.9,9,0.2],["Poire",55,0.4,12,0.2],["Fraise",33,0.7,6,0.3],
+  ["Raisin",70,0.6,16,0.2],["Kiwi",58,1.1,10.5,0.6],["Clémentine",47,0.8,10,0.2],["Pêche",40,0.8,8.5,0.2],
+  ["Ananas",52,0.5,11,0.2],["Mangue",65,0.7,14,0.3],["Melon",35,0.8,7,0.2],["Pastèque",32,0.6,7,0.2],
+  ["Abricot",45,0.8,9,0.2],["Cerise",60,1,13,0.3],["Myrtilles",50,0.7,10.5,0.3],["Compote de pommes sans sucre ajouté",60,0.3,13,0.2],
+  ["Raisins secs",300,2.8,66,0.5],["Dattes sèches",290,2.3,65,0.4],
+  ["Blanc de poulet cuit",150,30,0,3],["Cuisse de poulet rôtie sans peau",190,26,0,9.5],["Escalope de dinde cuite",140,29,0,2.5],
+  ["Steak haché 5 % cuit",150,26,0,5],["Steak haché 15 % cuit",230,25,0,14.5],["Rumsteck grillé",150,28,0,4],
+  ["Côte de porc grillée",230,28,0,13],["Jambon blanc",115,20,1,3.5],["Jambon cru",245,27,0.5,15],["Lardons",270,15,0.5,23],
+  ["Saucisse de Toulouse cuite",290,17,1,25],["Saucisson sec",410,26,2,33],["Gigot d'agneau rôti",220,27,0,12],
+  ["Saumon cuit",200,23,0,12],["Saumon fumé",180,22,0.5,10],["Cabillaud cuit",90,20,0,0.8],["Thon au naturel (conserve)",115,26,0,1],
+  ["Sardines à l'huile égouttées",210,24,0,12.5],["Crevettes cuites",95,21,0,1.2],["Œuf dur",140,12.5,0.5,10],
+  ["Omelette nature",155,11,0.5,12],["Tofu nature",120,12.5,1.5,7],
+  ["Lait demi-écrémé",46,3.3,4.8,1.6],["Lait entier",65,3.3,4.8,3.6],["Yaourt nature",60,4,5,2.8],["Yaourt nature 0 %",45,4.5,6,0.2],
+  ["Fromage blanc 3 %",75,7.5,4,3],["Fromage blanc 0 %",47,8,4,0.2],["Skyr",60,10,4,0.2],["Emmental",380,28,0.5,29.5],
+  ["Comté",410,27.5,0.5,33.5],["Camembert",270,20,0.5,21],["Mozzarella",245,18,1,19],["Feta",270,15,1,22.5],
+  ["Bûche de chèvre",300,19,1.5,24],["Parmesan",400,33,0.5,29],["Crème fraîche 30 %",290,2.4,3,30],
+  ["Crème fraîche légère 15 %",160,3,4,15],["Beurre",745,0.7,0.7,82],
+  ["Huile d'olive",900,0,0,100],["Huile de colza",900,0,0,100],["Huile de tournesol",900,0,0,100],["Margarine",720,0.2,0.5,80],
+  ["Mayonnaise",700,1.5,1.5,76],["Vinaigrette",450,0.3,3,48],["Ketchup",110,1.4,25,0.2],["Moutarde",150,7,5,11],
+  ["Sauce tomate",50,1.5,7,1.5],["Pesto",450,5,5,45],
+  ["Sucre blanc",400,0,100,0],["Miel",325,0.4,81,0],["Confiture",245,0.4,60,0.1],["Chocolat noir 70 %",580,8,32,43],
+  ["Chocolat au lait",545,7,56,32],["Pâte à tartiner chocolat-noisette",545,6.5,57,31],["Biscuits secs (petit-beurre)",450,7.5,74,12],
+  ["Croissant",420,8,45,22],["Pain au chocolat",420,7.5,47,22],["Quatre-quarts",420,6,51,21],["Glace à la vanille",200,3.5,24,10],
+  ["Crème dessert au chocolat",125,3.3,20,3.3],
+  ["Amandes",610,23,7,52],["Noix",700,15,7,66],["Noisettes",650,15,7,62],["Cacahuètes grillées",600,25,10,50],
+  ["Noix de cajou",600,20,25,47],["Beurre de cacahuète",620,25,15,50],["Graines de chia",480,17,8,31],
+  ["Jus d'orange",42,0.6,9,0.2],["Soda au cola",42,0,10.5,0],["Bière",40,0.4,3,0],["Vin rouge",70,0.1,0.5,0],
+  ["Café noir",1,0.1,0,0],["Boisson au soja",40,3.3,2,2],
+  ["Pizza margherita",240,10,30,8.5],["Lasagnes bolognaise",150,8,13,7],["Hachis parmentier",120,6.5,9,6],
+  ["Quiche lorraine",270,9,18,18],["Gratin dauphinois",140,3,12,8.5],["Couscous (plat complet)",140,8,14,5.5]
+].map(([name, kcal, p, g, l]) => ({id: "b:" + name, name, kcal, p, g, l, src: "base"}));
+
+const CATS = {pdj: "Petit-déjeuner", dej: "Déjeuner", col: "Collation", din: "Dîner"};
 
 // ---------- Stockage ----------
 const store = {
   get(k, d){ try { const v = localStorage.getItem("balance." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v){ localStorage.setItem("balance." + k, JSON.stringify(v)); }
 };
-// Format de la Bewell BW-SCF5 (MyNutriScale), relevé sur la balance :
-// trame de 7 octets sur FFE1 « 08 07 07 B0 SS PP PP » — PP PP = poids en g (gros-boutiste),
-// SS = 01 quand la pesée est stable (00 pendant qu'elle varie, à confirmer).
-const BW_SCF5 = {charUuid: "0000ffe1-0000-1000-8000-00805f9b34fb", type: "int", offset: 5, len: 2, le: false, signed: true, div: 1};
-let decoder = store.get("decoder", null) || BW_SCF5;  // interprétation retenue
-let stable = null;
-let labels  = store.get("labels", []);          // [{uuid, hex, grams}]
-let history = store.get("history", []);         // [{t, grams, food}]
-let tare = 0;
+let journal = store.get("journal", []);   // [{id, date, t, cat, items:[{name, grams, kcal, p, g, l}]}]
+let myFoods = store.get("foods", []);     // aliments perso / Open Food Facts
+let recents = store.get("recents", []);   // ids
+let meal = store.get("meal", {cat: null, items: []});
+let profile = store.get("profile", {sex: "f", age: "", height: "", weight: "", pal: "1.375", goal: ""});
 
 // ---------- Utilitaires ----------
 const toHex = b => Array.from(b, x => x.toString(16).padStart(2, "0").toUpperCase()).join(" ");
@@ -141,10 +335,55 @@ const shortUuid = u => /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/.test(u)
 const asciiOf = b => b.length && Array.from(b).every(x => (x >= 32 && x < 127) || x === 10 || x === 13)
   ? String.fromCharCode(...b).trim() : null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmtG = g => {
-  const d = Math.abs(g % 1) > 1e-9 ? 1 : 0;
-  return g.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: 1}) + " g";
-};
+const nf = (v, d = 0) => Number(v).toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const fmtG = g => nf(g, Math.abs(g % 1) > 1e-9 ? 1 : 0) + " g";
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe");
+const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const parseDate = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const longDate = s => parseDate(s).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+const num = v => { const x = parseFloat(String(v).replace(",", ".")); return Number.isFinite(x) ? x : null; };
+let toastTimer;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 3200); }
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+// ---------- Nutrition ----------
+const forGrams = (f, grams) => ({kcal: f.kcal * grams / 100, p: f.p * grams / 100, g: f.g * grams / 100, l: f.l * grams / 100});
+function sum(items){
+  const t = {kcal: 0, p: 0, g: 0, l: 0, grams: 0};
+  for (const it of items) { const n = forGrams(it, it.grams); t.kcal += n.kcal; t.p += n.p; t.g += n.g; t.l += n.l; t.grams += it.grams; }
+  return t;
+}
+const nutriGrid = n => `<div class="grid4"><div><b>${nf(n.kcal)}</b><span>kcal</span></div><div><b>${nf(n.p, 1)}</b><span>protéines (g)</span></div>`
+  + `<div><b>${nf(n.g, 1)}</b><span>glucides (g)</span></div><div><b>${nf(n.l, 1)}</b><span>lipides (g)</span></div></div>`;
+
+function needs(){
+  const w = num(profile.weight), h = num(profile.height), a = num(profile.age), pal = num(profile.pal) || 1.375;
+  let bmr = null, tdee = null;
+  if (w && h && a) { bmr = 10 * w + 6.25 * h - 5 * a + (profile.sex === "m" ? 5 : -161); tdee = bmr * pal; }   // Mifflin-St Jeor
+  const goal = num(profile.goal) || (tdee ? Math.round(tdee / 10) * 10 : 2000);
+  return {bmr, tdee, goal, custom: !!num(profile.goal),
+    p: goal * 0.15 / 4, g: goal * 0.50 / 4, l: goal * 0.35 / 9};
+}
+
+// =====================================================================
+// Décodage de la balance
+// =====================================================================
+const KNOWN_SERVICES = [
+  0x181d, 0x181b, 0x180a, 0x180f, 0x1800, 0x1801,
+  0xffe0, 0xfff0, 0xffb0, 0xffc0, 0xffd0, 0xff00, 0xffa0, 0xfee7, 0xae00, 0x1910, 0xfe59,
+  "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+];
+// Bewell BW-SCF5 : trame de 7 octets sur FFE1 « 08 07 07 B0 SS PP PP »
+// PP PP = poids en g (gros-boutiste, signé), SS = 01 quand la pesée est stable.
+const BW_SCF5 = {charUuid: "0000ffe1-0000-1000-8000-00805f9b34fb", type: "int", offset: 5, len: 2, le: false, signed: true, div: 1};
+let decoder = store.get("decoder", null) || BW_SCF5;
+let labels = store.get("labels", []);
+const isBW = () => JSON.stringify(decoder) === JSON.stringify(BW_SCF5);
 
 function readInt(b, off, len, le, signed){
   let v = 0;
@@ -157,8 +396,6 @@ function parseAscii(b){
   const m = s.match(/[-+]?\s*\d+(?:[.,]\d+)?/); if (!m) return null;
   return parseFloat(m[0].replace(/\s/g, "").replace(",", "."));
 }
-
-// ---------- Décodage ----------
 function decodeWith(cfg, uuid, b){
   if (!cfg || cfg.charUuid !== uuid) return null;
   if (cfg.type === "ascii") return parseAscii(b);
@@ -166,10 +403,9 @@ function decodeWith(cfg, uuid, b){
   return readInt(b, cfg.offset, cfg.len, cfg.le, cfg.signed) / cfg.div;
 }
 function decode(uuid, b){
-  // Caractéristique standard « Weight Measurement » (0x2A9D)
   if (shortUuid(uuid) === "2a9d" && b.length >= 3) {
     const raw = b[1] | (b[2] << 8);
-    return (b[0] & 1) ? raw * 0.01 * 453.59237 : raw * 5;   // lb → g, ou 0,005 kg → g
+    return (b[0] & 1) ? raw * 0.01 * 453.59237 : raw * 5;
   }
   return decodeWith(decoder, uuid, b);
 }
@@ -179,7 +415,6 @@ function describe(c){
     + `${c.signed ? " signé" : ""}${c.div > 1 ? ", ÷ " + c.div : ""}`;
 }
 const tol = g => Math.max(0.6, Math.abs(g) * 0.01);
-
 function findCandidates(){
   if (!labels.length) return [];
   const uuid = labels[labels.length - 1].uuid;
@@ -204,62 +439,313 @@ function distinctNonZero(){
   return new Set(labels.filter(l => l.uuid === uuid && l.grams !== 0).map(l => l.grams)).size;
 }
 
-// ---------- Affichage ----------
-let current = null;   // grammes bruts (avant tare)
-let lastFrame = null; // {uuid, bytes}
+// =====================================================================
+// Pesée
+// =====================================================================
+let current = null;   // poids brut reçu (g)
+let tare = 0;         // tare logicielle (g)
+let stable = null;
+let lastFrame = null;
+let selFood = null;
+let gramsDirty = false;
+const net = () => current === null ? null : Math.round((current - tare) * 10) / 10;
 
 function showWeight(){
   if (current === null) {
     $("weight").textContent = "--";
-    $("weightSub").textContent = device?.gatt?.connected
-      ? (decoder ? "En attente de données…" : "Connectée — règle le décodage du poids ci-dessous")
-      : "Connecte la balance pour commencer";
+    $("weightSub").textContent = device?.gatt?.connected ? "En attente de données… pose quelque chose sur la balance"
+      : "Connecte la balance, ou saisis le poids à la main plus bas";
   } else {
-    $("weight").textContent = fmtG(Math.round((current - tare) * 10) / 10);
+    $("weight").textContent = fmtG(net());
     const st = stable === null ? "" : stable ? "Stable ✓" : "Pesée en cours…";
-    const tr = tare ? `Tare : ${fmtG(tare)} (appuie de nouveau pour l'annuler)` : "";
+    const tr = tare ? `Tare de l'appli : ${fmtG(tare)}` : "";
     $("weightSub").textContent = [st, tr].filter(Boolean).join(" · ");
   }
-  $("btnSave").disabled = current === null;
   $("btnTare").disabled = current === null;
+  const gi = $("grams");
+  if (gi && current !== null && !gramsDirty && document.activeElement !== gi) gi.value = Math.max(0, net());
+  renderSelNutri();
 }
 
-function renderHistory(){
-  $("history").innerHTML = history.length ? history.slice().reverse().map((h, i) => {
-    const d = new Date(h.t);
-    return `<li><span>${esc(h.food || "—")} <span class="mute">${d.toLocaleDateString("fr-FR")} ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"})}</span></span>`
-      + `<span><b>${fmtG(h.grams)}</b> <button class="ghost" data-del="${history.length - 1 - i}">✕</button></span></li>`;
-  }).join("") : `<li class="mute">Aucune pesée enregistrée</li>`;
+// --- Recherche d'aliments ---
+const allFoods = () => [...myFoods, ...BASE_FOODS];
+const foodById = id => allFoods().find(f => f.id === id);
+function searchFoods(q){
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return recents.map(foodById).filter(Boolean);
+  return allFoods().map(f => ({f, n: norm(f.name)}))
+    .filter(x => words.every(w => x.n.includes(w)))
+    .sort((a, b) => (b.n.startsWith(words[0]) - a.n.startsWith(words[0])) || a.n.length - b.n.length)
+    .slice(0, 25).map(x => x.f);
+}
+function foodLine(f, extra = ""){
+  const tag = f.src === "off" ? `<span class="tag">OFF</span>` : f.src === "perso" ? `<span class="tag">perso</span>` : "";
+  return `<span>${esc(f.name)}${f.brand ? ` <span class="mute">${esc(f.brand)}</span>` : ""}${tag}${extra}</span>`
+    + `<span class="mute num">${nf(f.kcal)} kcal/100 g</span>`;
+}
+let offResults = [];
+function renderResults(){
+  const q = $("foodSearch").value;
+  const list = searchFoods(q);
+  let html = "";
+  if (!q.trim() && list.length) html += `<li class="mute">Récemment utilisés</li>`;
+  html += list.map(f => `<li class="pick" data-food="${esc(f.id)}">${foodLine(f)}</li>`).join("");
+  if (offResults.length) html += `<li class="mute">Open Food Facts</li>` + offResults.map((f, i) => `<li class="pick" data-off="${i}">${foodLine(f)}</li>`).join("");
+  if (q.trim() && !list.length && !offResults.length) html += `<li class="mute">Aucun aliment trouvé dans la base. Essaie « Chercher en ligne » ou crée-le.</li>`;
+  $("foodResults").innerHTML = html;
+}
+function selectFood(f){
+  selFood = f; offResults = [];
+  $("foodSearch").value = ""; $("foodResults").innerHTML = "";
+  renderSel();
+}
+function renderSel(){
+  if (!selFood) { $("selFood").innerHTML = ""; return; }
+  $("selFood").innerHTML = `<div class="sel">
+      <div class="flex"><b style="flex:1">${esc(selFood.name)}</b><button class="ghost small" id="btnUnsel">Changer</button></div>
+      <p class="mute" style="margin:4px 0 8px">Pour 100 g : ${nf(selFood.kcal)} kcal · P ${nf(selFood.p, 1)} g · G ${nf(selFood.g, 1)} g · L ${nf(selFood.l, 1)} g</p>
+      <div class="flex"><label for="grams" style="margin:0">Poids (g)</label><input id="grams" type="number" step="any" inputmode="decimal"></div>
+      <div id="selNutri" style="margin-top:10px"></div>
+      <div class="row"><button id="btnAdd">Ajouter au repas</button></div>
+    </div>`;
+  gramsDirty = false;
+  if (current !== null) $("grams").value = Math.max(0, net());
+  $("grams").oninput = () => { gramsDirty = true; renderSelNutri(); };
+  $("btnUnsel").onclick = () => { selFood = null; renderSel(); $("foodSearch").focus(); renderResults(); };
+  $("btnAdd").onclick = addToMeal;
+  renderSelNutri();
+}
+function renderSelNutri(){
+  const el = $("selNutri"); if (!el || !selFood) return;
+  const g = num($("grams").value);
+  el.innerHTML = g ? nutriGrid(forGrams(selFood, g)) : `<p class="mute">Pose l'aliment sur la balance ou saisis son poids.</p>`;
+  $("btnAdd").disabled = !(g > 0);
+}
+function addToMeal(){
+  const g = num($("grams").value);
+  if (!selFood || !(g > 0)) return;
+  const {name, kcal, p, l} = selFood;
+  meal.items.push({name, grams: g, kcal, p, g: selFood.g, l});
+  if (!meal.cat) meal.cat = defaultCat();
+  store.set("meal", meal);
+  recents = [selFood.id, ...recents.filter(id => id !== selFood.id)].slice(0, 15);
+  store.set("recents", recents);
+  // Tare automatique : l'ingrédient suivant est pesé à partir de 0
+  if (current !== null) tare = current;
+  selFood = null; renderSel(); renderMeal(); showWeight();
+  toast(current !== null ? "Ajouté ✓ Ajoute l'ingrédient suivant (la tare est faite)" : "Ajouté au repas ✓");
 }
 
+// --- Repas en cours ---
+function defaultCat(){ const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h < 10.5 ? "pdj" : h < 15 ? "dej" : h < 18 ? "col" : "din"; }
+function renderMeal(){
+  $("mealCat").value = meal.cat || defaultCat();
+  $("mealItems").innerHTML = meal.items.length ? meal.items.map((it, i) =>
+    `<li><span>${esc(it.name)} <span class="mute num">${fmtG(it.grams)}</span></span>`
+    + `<span class="num">${nf(forGrams(it, it.grams).kcal)} kcal <button class="ghost small" data-delitem="${i}">✕</button></span></li>`).join("")
+    : `<li class="mute">Choisis un aliment, pèse-le, puis ajoute-le au repas.</li>`;
+  $("mealTotal").innerHTML = meal.items.length ? `<h3>Total du repas</h3>` + nutriGrid(sum(meal.items)) : "";
+  $("btnValidate").disabled = $("btnClearMeal").disabled = !meal.items.length;
+}
+
+// =====================================================================
+// Journal
+// =====================================================================
+let viewDay = localDate(new Date());
+function dayEntries(d){ return journal.filter(e => e.date === d); }
+function renderJournal(){
+  $("dayPick").value = viewDay;
+  const n = needs(), entries = dayEntries(viewDay);
+  const t = sum(entries.flatMap(e => e.items));
+  const pct = Math.min(100, t.kcal / n.goal * 100);
+  const rest = n.goal - t.kcal;
+  const macro = (lbl, v, target) => `<div class="flex mute"><span style="flex:1">${lbl}</span><span class="num">${nf(v)} / ${nf(target)} g</span></div>`
+    + `<div class="bar"><div style="width:${Math.min(100, v / target * 100)}%"></div></div>`;
+  $("daySummary").innerHTML = `<div class="flex"><b style="flex:1;font-size:1.3rem" class="num">${nf(t.kcal)} kcal</b>`
+    + `<span class="mute num">objectif ${nf(n.goal)} kcal</span></div>`
+    + `<div class="bar" style="height:14px"><div style="width:${pct}%"></div></div>`
+    + `<p class="mute" style="margin:2px 0 8px">${rest >= 0 ? `Il reste ${nf(rest)} kcal` : `Dépassement de ${nf(-rest)} kcal`}</p>`
+    + macro("Protéines", t.p, n.p) + macro("Glucides", t.g, n.g) + macro("Lipides", t.l, n.l);
+  $("dayMeals").innerHTML = Object.entries(CATS).map(([k, lbl]) => {
+    const es = entries.filter(e => e.cat === k);
+    if (!es.length) return "";
+    const tot = sum(es.flatMap(e => e.items));
+    return `<div class="card"><div class="flex"><h2 style="flex:1;margin:0">${lbl}</h2><span class="num"><b>${nf(tot.kcal)}</b> kcal</span></div>`
+      + es.map(e => `<ul style="margin-top:6px">` + e.items.map((it, i) =>
+          `<li><span>${esc(it.name)} <span class="mute num">${fmtG(it.grams)}</span></span><span class="num">${nf(forGrams(it, it.grams).kcal)} kcal `
+          + `<button class="ghost small" data-jdel="${e.id}:${i}">✕</button></span></li>`).join("") + `</ul>`).join("")
+      + `<p class="mute" style="margin:6px 0 0">P ${nf(tot.p, 1)} g · G ${nf(tot.g, 1)} g · L ${nf(tot.l, 1)} g</p></div>`;
+  }).join("") || `<div class="card mute">Aucun repas enregistré ce jour-là.</div>`;
+}
+
+// =====================================================================
+// Bilan
+// =====================================================================
+function periodDays(){
+  const n = +$("period").value, out = [], d = new Date();
+  for (let i = n - 1; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() - i); out.push(localDate(x)); }
+  return out.map(date => { const items = dayEntries(date).flatMap(e => e.items); return {date, items, ...sum(items)}; });
+}
+function niceMax(v){
+  const step = 10 ** Math.floor(Math.log10(v / 4));
+  for (const m of [1, 2, 2.5, 5, 10]) if (step * m * 4 >= v) return step * m * 4;
+  return v;
+}
+let chartDays = [];
+function renderStats(){
+  const days = periodDays(), n = needs();
+  chartDays = days;
+  const W = Math.max(300, Math.round($("chartWrap").clientWidth || 640)), H = 240, ml = 40, mr = 6, mt = 18, mb = 38;
+  const top = niceMax(Math.max(n.goal * 1.1, ...days.map(d => d.kcal)));
+  const y = v => mt + (H - mt - mb) * (1 - v / top);
+  const slot = (W - ml - mr) / days.length;
+  const bw = Math.max(3, Math.min(30, slot - 3));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calories consommées par jour">`;
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i / 4;
+    s += `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>`
+      + `<text x="${ml - 6}" y="${y(v) + 4}" text-anchor="end">${nf(v)}</text>`;
+  }
+  const every = days.length <= 7 ? 1 : days.length <= 30 ? 5 : 15;
+  days.forEach((d, i) => {
+    const cx = ml + slot * i + slot / 2;
+    if (d.kcal > 0) {
+      const x0 = cx - bw / 2, y0 = y(d.kcal), yb = y(0), r = Math.min(4, bw / 2, yb - y0);
+      s += `<path d="M${x0},${yb} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + bw - r} Q${x0 + bw},${y0} ${x0 + bw},${y0 + r} V${yb} Z" fill="var(--s1)"/>`;
+    }
+    if ((days.length - 1 - i) % every === 0) {
+      const dt = parseDate(d.date);
+      const l1 = days.length <= 7 ? dt.toLocaleDateString("fr-FR", {weekday: "short"}).replace(".", "") : dt.getDate();
+      const l2 = days.length <= 7 ? dt.getDate() : dt.toLocaleDateString("fr-FR", {month: "short"}).replace(".", "");
+      s += `<text x="${cx}" y="${H - 20}" text-anchor="middle">${l1}</text><text x="${cx}" y="${H - 5}" text-anchor="middle">${l2}</text>`;
+    }
+    s += `<rect x="${ml + slot * i}" y="${mt}" width="${slot}" height="${H - mt - mb}" fill="transparent" data-i="${i}"/>`;
+  });
+  s += `<line x1="${ml}" x2="${W - mr}" y1="${y(n.goal)}" y2="${y(n.goal)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`
+    + `<text x="${W - mr}" y="${y(n.goal) - 5}" text-anchor="end" style="fill:var(--ink)">Objectif ${nf(n.goal)} kcal</text></svg>`;
+  $("chartWrap").innerHTML = `<div id="tip"></div>` + s;
+  const svg = $("chartWrap").querySelector("svg");
+  const showTip = e => {
+    const i = e.target.dataset?.i; const tip = $("tip");
+    if (i === undefined) { tip.style.display = "none"; return; }
+    const d = days[+i];
+    tip.innerHTML = `<b>${parseDate(d.date).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"})}</b><br>`
+      + (d.kcal ? `${nf(d.kcal)} kcal · P ${nf(d.p)} g · G ${nf(d.g)} g · L ${nf(d.l)} g` : "Rien d'enregistré");
+    tip.style.display = "block";
+    const wr = $("chartWrap").getBoundingClientRect(), rr = e.target.getBoundingClientRect();
+    let left = rr.left - wr.left + rr.width / 2 - tip.offsetWidth / 2;
+    left = Math.max(0, Math.min(wr.width - tip.offsetWidth, left));
+    tip.style.left = left + "px"; tip.style.top = "0px";
+  };
+  svg.addEventListener("pointermove", showTip);
+  svg.addEventListener("click", showTip);
+  svg.addEventListener("pointerleave", () => $("tip").style.display = "none");
+
+  const filled = days.filter(d => d.kcal > 0);
+  $("chartNote").textContent = filled.length ? `${filled.length} jour(s) renseigné(s) sur ${days.length}.` : "Aucun repas enregistré sur cette période.";
+  $("statsTable").innerHTML = `<table><tr><th>Jour</th><th class="r">kcal</th><th class="r">P (g)</th><th class="r">G (g)</th><th class="r">L (g)</th></tr>`
+    + days.slice().reverse().map(d => `<tr><td>${parseDate(d.date).toLocaleDateString("fr-FR", {weekday: "short", day: "numeric", month: "short"})}</td>`
+      + `<td class="r">${d.kcal ? nf(d.kcal) : "—"}</td><td class="r">${d.kcal ? nf(d.p) : ""}</td><td class="r">${d.kcal ? nf(d.g) : ""}</td><td class="r">${d.kcal ? nf(d.l) : ""}</td></tr>`).join("") + `</table>`;
+
+  if (!filled.length) { $("statsAvg").innerHTML = `<p class="mute">Les moyennes apparaîtront dès que des repas seront enregistrés.</p>`; return; }
+  const k = filled.length;
+  const avg = {kcal: filled.reduce((a, d) => a + d.kcal, 0) / k, p: filled.reduce((a, d) => a + d.p, 0) / k,
+               g: filled.reduce((a, d) => a + d.g, 0) / k, l: filled.reduce((a, d) => a + d.l, 0) / k};
+  const eP = avg.p * 4, eG = avg.g * 4, eL = avg.l * 9, eT = eP + eG + eL || 1;
+  const parts = [["Protéines", eP, avg.p, "var(--s1)", "10 à 20 %"], ["Glucides", eG, avg.g, "var(--s2)", "40 à 55 %"], ["Lipides", eL, avg.l, "var(--s3)", "35 à 40 %"]];
+  $("statsAvg").innerHTML = `<p style="margin:0 0 4px"><b class="num" style="font-size:1.3rem">${nf(avg.kcal)} kcal</b> <span class="mute">par jour renseigné (objectif ${nf(n.goal)})</span></p>`
+    + `<h3>Répartition de l'énergie</h3>`
+    + `<div class="stack">${parts.map(p => `<div style="width:${p[1] / eT * 100}%;background:${p[3]}" title="${p[0]}"></div>`).join("")}</div>`
+    + `<ul>${parts.map(p => `<li><span><span class="sw" style="background:${p[3]}"></span>${p[0]}</span>`
+      + `<span class="num"><b>${nf(p[1] / eT * 100)} %</b> · ${nf(p[2])} g/j <span class="mute">(repère : ${p[4]})</span></span></li>`).join("")}</ul>`;
+}
+
+function exportRows(days){
+  const rows = [];
+  for (const d of days) for (const e of dayEntries(d.date)) for (const it of e.items) {
+    const n = forGrams(it, it.grams);
+    rows.push({date: d.date, cat: CATS[e.cat], name: it.name, grams: it.grams, ...n});
+  }
+  return rows;
+}
+function exportCsv(){
+  const days = periodDays(), rows = exportRows(days);
+  if (!rows.length) return toast("Aucun repas sur cette période.");
+  const f = (v, d) => nf(v, d).replace(/\s/g, "");
+  const lines = ["Date;Repas;Aliment;Poids (g);kcal;Protéines (g);Glucides (g);Lipides (g)",
+    ...rows.map(r => [r.date, r.cat, `"${r.name.replace(/"/g, '""')}"`, f(r.grams, 1), f(r.kcal, 0), f(r.p, 1), f(r.g, 1), f(r.l, 1)].join(";"))];
+  download(`journal-alimentaire_${days[0].date}_${days[days.length - 1].date}.csv`, "﻿" + lines.join("\r\n"), "text/csv;charset=utf-8");
+}
+function printReport(){
+  const days = periodDays(), n = needs();
+  const filled = days.filter(d => d.kcal > 0);
+  if (!filled.length) return toast("Aucun repas sur cette période.");
+  const k = filled.length, avg = key => filled.reduce((a, d) => a + d[key], 0) / k;
+  let h = `<h1>Journal alimentaire</h1><p>Du ${longDate(days[0].date)} au ${longDate(days[days.length - 1].date)} · édité le ${new Date().toLocaleDateString("fr-FR")}</p>`;
+  const prof = [profile.sex === "m" ? "Homme" : "Femme", num(profile.age) && `${profile.age} ans`, num(profile.height) && `${profile.height} cm`, num(profile.weight) && `${profile.weight} kg`].filter(Boolean).join(", ");
+  h += `<p>Profil : ${esc(prof)} · Objectif : ${nf(n.goal)} kcal/jour</p>`;
+  h += `<h2>Synthèse (${k} jour(s) renseigné(s))</h2><table><tr><th>Moyenne / jour</th><th class="r">kcal</th><th class="r">Protéines (g)</th><th class="r">Glucides (g)</th><th class="r">Lipides (g)</th></tr>`
+    + `<tr><td></td><td class="r">${nf(avg("kcal"))}</td><td class="r">${nf(avg("p"), 1)}</td><td class="r">${nf(avg("g"), 1)}</td><td class="r">${nf(avg("l"), 1)}</td></tr></table>`;
+  for (const d of filled) {
+    h += `<h2>${longDate(d.date)}</h2><table><tr><th>Repas</th><th>Aliment</th><th class="r">g</th><th class="r">kcal</th><th class="r">P</th><th class="r">G</th><th class="r">L</th></tr>`;
+    for (const [key, lbl] of Object.entries(CATS)) for (const e of dayEntries(d.date).filter(e => e.cat === key)) for (const it of e.items) {
+      const x = forGrams(it, it.grams);
+      h += `<tr><td>${lbl}</td><td>${esc(it.name)}</td><td class="r">${nf(it.grams)}</td><td class="r">${nf(x.kcal)}</td><td class="r">${nf(x.p, 1)}</td><td class="r">${nf(x.g, 1)}</td><td class="r">${nf(x.l, 1)}</td></tr>`;
+    }
+    h += `<tr class="tot"><td colspan="3">Total</td><td class="r">${nf(d.kcal)}</td><td class="r">${nf(d.p, 1)}</td><td class="r">${nf(d.g, 1)}</td><td class="r">${nf(d.l, 1)}</td></tr></table>`;
+  }
+  h += `<p style="margin-top:14px;font-size:9pt">Valeurs nutritionnelles calculées à partir de moyennes indicatives (base intégrée inspirée de Ciqual, étiquettes ou Open Food Facts).</p>`;
+  $("printArea").innerHTML = h;
+  window.print();
+}
+
+// =====================================================================
+// Profil
+// =====================================================================
+function renderProfile(){
+  $("pSex").value = profile.sex; $("pAge").value = profile.age; $("pHeight").value = profile.height;
+  $("pWeight").value = profile.weight; $("pPal").value = profile.pal; $("pGoal").value = profile.goal;
+  renderNeeds(); renderCustomFoods();
+}
+function renderNeeds(){
+  const n = needs();
+  $("needs").innerHTML = (n.bmr ? `<p style="margin:0">Métabolisme de base : <b class="num">${nf(n.bmr)} kcal</b><br>Besoin estimé avec ton activité : <b class="num">${nf(n.tdee)} kcal/jour</b></p>`
+      : `<p class="mute" style="margin:0">Renseigne âge, taille et poids pour calculer ton besoin. En attendant, l'objectif est de 2 000 kcal.</p>`)
+    + `<p style="margin:8px 0 0">Objectif retenu : <b class="num">${nf(n.goal)} kcal/jour</b>${n.custom ? " (personnalisé)" : ""}<br>`
+    + `<span class="mute">Repères : protéines ≈ ${nf(n.p)} g · glucides ≈ ${nf(n.g)} g · lipides ≈ ${nf(n.l)} g par jour (15 / 50 / 35 % de l'énergie).</span></p>`;
+}
+function renderCustomFoods(){
+  $("customFoods").innerHTML = myFoods.length ? myFoods.map((f, i) => `<li>${foodLine(f)}<button class="ghost small" data-delfood="${i}">✕</button></li>`).join("")
+    : `<li class="mute">Les aliments que tu crées ou récupères sur Open Food Facts apparaîtront ici.</li>`;
+}
+
+// =====================================================================
+// Réglage du décodage (affichage)
+// =====================================================================
 function renderDecoder(){
-  $("decoderState").innerHTML = decoder
-    ? `<span class="ok">Décodage actif :</span> ${esc(describe(decoder))} (caractéristique ${esc(shortUuid(decoder.charUuid))})`
-    : `<span class="bad">Décodage du poids pas encore réglé.</span>`;
+  $("decoderState").innerHTML = `<span class="ok">Décodage actif :</span> ${esc(describe(decoder))} (caractéristique ${esc(shortUuid(decoder.charUuid))})${isBW() ? " — format BW-SCF5 intégré" : ""}`;
   $("labels").innerHTML = labels.map((l, i) =>
-    `<li><span><b>${fmtG(l.grams)}</b> <span class="mono">${esc(l.hex)}</span></span><button class="ghost" data-dellabel="${i}">✕</button></li>`).join("");
-  const cands = findCandidates();
-  const lf = lastFrame;
+    `<li><span><b>${fmtG(l.grams)}</b> <span class="mono">${esc(l.hex)}</span></span><button class="ghost small" data-dellabel="${i}">✕</button></li>`).join("");
+  const cands = findCandidates(), lf = lastFrame;
   $("candidates").innerHTML = !labels.length ? `<li class="mute">Associe au moins une trame à un poids.</li>`
-    : !cands.length ? `<li class="bad">Aucune interprétation ne colle à tous les poids. Vérifie les poids saisis, ou envoie le journal pour analyse.</li>`
+    : !cands.length ? `<li class="bad">Aucune interprétation ne colle à tous les poids.</li>`
     : cands.slice(0, 12).map((c, i) => {
         const now = lf ? decodeWith(c, lf.uuid, lf.bytes) : null;
-        const active = decoder && JSON.stringify(decoder) === JSON.stringify(c);
+        const active = JSON.stringify(decoder) === JSON.stringify(c);
         return `<li><span>${esc(describe(c))}${now !== null ? ` <span class="mute">→ ${fmtG(now)} maintenant</span>` : ""}</span>`
-          + (active ? `<span class="ok">utilisée</span>` : `<button data-cand="${i}">Utiliser</button>`) + `</li>`;
+          + (active ? `<span class="ok">utilisée</span>` : `<button class="small" data-cand="${i}">Utiliser</button>`) + `</li>`;
       }).join("") + (distinctNonZero() < 2 ? `<li class="mute">Ajoute un deuxième poids différent pour lever l'ambiguïté.</li>` : "");
   $("candidates")._cands = cands;
 }
 
-// ---------- Journal ----------
+// ---------- Journal Bluetooth ----------
 const logLines = [];
 let lastLogKey = null;
 function log(msg, key){
   if (key && key === lastLogKey) {
     const l = logLines[logLines.length - 1]; l.n++; l.text = l.base + `  (×${l.n})`;
   } else {
-    const t = new Date().toLocaleTimeString("fr-FR");
-    const base = `${t}  ${msg}`;
+    const base = `${new Date().toLocaleTimeString("fr-FR")}  ${msg}`;
     logLines.push({base, text: base, n: 1});
     if (logLines.length > 400) logLines.shift();
   }
@@ -270,13 +756,13 @@ function log(msg, key){
   if (atBottom) el.scrollTop = el.scrollHeight;
 }
 
-// ---------- Bluetooth ----------
+// =====================================================================
+// Bluetooth
+// =====================================================================
 let device = null, chars = [];
 function setStatus(s){ $("status").textContent = s; }
-
 function servicesList(){
   const list = [...KNOWN_SERVICES];
-  // Plusieurs UUID possibles, séparés par des virgules, espaces ou retours à la ligne
   for (const raw of $("extraUuid").value.toLowerCase().split(/[\s,;]+/)) {
     const x = raw.replace(/^0x/, "");
     if (!x) continue;
@@ -287,44 +773,36 @@ function servicesList(){
   }
   return list;
 }
-
 async function connect(){
   if (!navigator.bluetooth) {
-    alert("Ce navigateur ne gère pas le Bluetooth web. Utilise Chrome sur Android ou sur ordinateur, avec une page en https://.");
+    alert("Ce navigateur ne gère pas le Bluetooth web. Utilise Chrome (ou Brave avec l'option Web Bluetooth activée), avec une page en https://.");
     return;
   }
   try {
-    // N'affiche que la balance Bewell (nom « BW-… » ou service FFE0)
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{namePrefix: "BW-"}, {services: [0xffe0]}],
-      optionalServices: servicesList()
-    });
+    device = await navigator.bluetooth.requestDevice({filters: [{namePrefix: "BW-"}, {services: [0xffe0]}], optionalServices: servicesList()});
   } catch (e) { if (e.name !== "NotFoundError") log("Erreur : " + e.message); return; }
   store.set("deviceName", device.name || "");
   device.addEventListener("gattserverdisconnected", onDisconnected);
   await connectGatt();
 }
-
 function onValue(e){
   const v = e.target.value;
-  const b = new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
-  onFrame(e.target.uuid, b);
+  onFrame(e.target.uuid, new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
 }
-
 function onFrame(uuid, b){
   lastFrame = {uuid, bytes: b};
   const hex = toHex(b), a = asciiOf(b);
   log(`[${shortUuid(uuid)}] ${hex}${a ? `  "${a}"` : ""}`, uuid + hex);
   const g = decode(uuid, b);
   if (g !== null && Number.isFinite(g)) {
-    stable = (decoder === BW_SCF5 || JSON.stringify(decoder) === JSON.stringify(BW_SCF5)) && b.length === 7 && b[0] === 0x08
-      ? b[4] === 1 : null;
+    stable = isBW() && b.length === 7 && b[0] === 0x08 ? b[4] === 1 : null;
+    // La balance a été remise à zéro (bouton TARE) : on annule la tare de l'appli
+    if (tare !== 0 && Math.abs(g) <= 1) tare = 0;
     current = g; showWeight();
   }
   $("btnLabel").disabled = false;
   if ($("setup").open) renderDecoder();
 }
-
 async function connectGatt(){
   setStatus("Connexion…");
   try {
@@ -337,10 +815,9 @@ async function connectGatt(){
       for (const c of cs) chars.push({svc: s.uuid, c});
     }
     renderChars();
-    if (!chars.length) log("Aucune caractéristique accessible. Indique l'UUID du service de la balance dans « UUID de service supplémentaire », puis reconnecte.");
+    if (!chars.length) log("Aucune caractéristique accessible. Indique l'UUID du service de la balance, puis reconnecte.");
     for (const {c} of chars) {
-      const p = c.properties;
-      if (p.notify || p.indicate) {
+      if (c.properties.notify || c.properties.indicate) {
         c.addEventListener("characteristicvaluechanged", onValue);
         try { await c.startNotifications(); log(`Abonné à ${shortUuid(c.uuid)}`); }
         catch (e) { log(`Abonnement impossible à ${shortUuid(c.uuid)} : ${e.message}`); }
@@ -362,24 +839,21 @@ async function connectGatt(){
   }
   showWeight();
 }
-
 let manualDisconnect = false;
 async function onDisconnected(){
   setStatus("Déconnectée");
   $("btnConnect").textContent = "Connecter la balance";
-  current = null; showWeight();
+  current = null; stable = null; tare = 0; showWeight();
   if (manualDisconnect) { manualDisconnect = false; return; }
-  log("Connexion perdue, nouvelle tentative…");
+  log("Connexion perdue (la balance s'est peut-être éteinte), nouvelle tentative…");
   for (let i = 0; i < 3 && device && !device.gatt.connected; i++) {
     await new Promise(r => setTimeout(r, 1500));
     try { await connectGatt(); } catch {}
   }
 }
-
 function renderChars(){
   $("chars").innerHTML = chars.map(({svc, c}) => {
-    const p = c.properties;
-    const props = ["read", "write", "writeWithoutResponse", "notify", "indicate"].filter(k => p[k]).join(", ");
+    const props = ["read", "write", "writeWithoutResponse", "notify", "indicate"].filter(k => c.properties[k]).join(", ");
     return `<li><span>service ${esc(shortUuid(svc))} › ${esc(shortUuid(c.uuid))}</span><span class="mute">${props}</span></li>`;
   }).join("") || `<li class="mute">—</li>`;
   const w = chars.filter(({c}) => c.properties.write || c.properties.writeWithoutResponse);
@@ -389,53 +863,155 @@ function renderChars(){
   const init = store.get("initCmd", null);
   if (init) { $("writeChar").value = init.uuid; $("writeHex").value = init.hex; $("sendOnConnect").checked = true; }
 }
-
 async function writeCmd(uuid, hex){
   const ch = chars.find(x => x.c.uuid === uuid)?.c;
   if (!ch) { log("Caractéristique introuvable pour l'envoi"); return; }
   try {
     const data = fromHex(hex);
-    if (ch.properties.write) await ch.writeValueWithResponse(data);
-    else await ch.writeValueWithoutResponse(data);
+    if (ch.properties.write) await ch.writeValueWithResponse(data); else await ch.writeValueWithoutResponse(data);
     log(`Envoyé à ${shortUuid(uuid)} : ${toHex(data)}`);
   } catch (e) { log("Échec de l'envoi : " + e.message); }
 }
 
-// ---------- Événements ----------
-$("btnConnect").onclick = () => {
-  if (device?.gatt?.connected) { manualDisconnect = true; device.gatt.disconnect(); }
-  else connect();
-};
+// =====================================================================
+// Événements
+// =====================================================================
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "journal") renderJournal();
+  if (b.dataset.tab === "stats") renderStats();
+  if (b.dataset.tab === "profile") { renderProfile(); renderDecoder(); }
+  window.scrollTo(0, 0);
+});
+
+$("btnConnect").onclick = () => { if (device?.gatt?.connected) { manualDisconnect = true; device.gatt.disconnect(); } else connect(); };
 $("btnTare").onclick = () => { tare = tare ? 0 : (current ?? 0); showWeight(); };
-$("btnSave").onclick = () => {
-  if (current === null) return;
-  history.push({t: Date.now(), grams: Math.round((current - tare) * 10) / 10, food: $("foodName").value.trim()});
-  store.set("history", history); $("foodName").value = ""; renderHistory();
+
+$("foodSearch").oninput = () => { offResults = []; renderResults(); };
+$("foodSearch").onfocus = renderResults;
+$("foodResults").onclick = e => {
+  const li = e.target.closest("li"); if (!li) return;
+  if (li.dataset.food) selectFood(foodById(li.dataset.food));
+  else if (li.dataset.off !== undefined) {
+    const f = offResults[+li.dataset.off];
+    if (!myFoods.some(x => x.id === f.id)) { myFoods.unshift(f); store.set("foods", myFoods); }
+    selectFood(f);
+  }
 };
-$("history").onclick = e => {
-  const i = e.target.dataset.del; if (i === undefined) return;
-  history.splice(+i, 1); store.set("history", history); renderHistory();
+$("btnOff").onclick = async () => {
+  const q = $("foodSearch").value.trim();
+  if (!q) { toast("Tape d'abord le nom de l'aliment ou du produit."); $("foodSearch").focus(); return; }
+  $("btnOff").disabled = true; $("btnOff").textContent = "Recherche…";
+  try {
+    const url = "https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=20&lc=fr"
+      + "&fields=code,product_name,product_name_fr,brands,nutriments&search_terms=" + encodeURIComponent(q);
+    const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    offResults = (data.products || []).map(p => {
+      const n = p.nutriments || {};
+      const kcal = n["energy-kcal_100g"] ?? (n["energy_100g"] ? n["energy_100g"] / 4.184 : null);
+      const name = (p.product_name_fr || p.product_name || "").trim();
+      if (!name || kcal == null) return null;
+      return {id: "o:" + p.code, name, brand: (p.brands || "").split(",")[0].trim(), kcal: +kcal,
+              p: +(n.proteins_100g || 0), g: +(n.carbohydrates_100g || 0), l: +(n.fat_100g || 0), src: "off"};
+    }).filter(Boolean);
+    if (!offResults.length) toast("Rien trouvé sur Open Food Facts.");
+    renderResults();
+  } catch (e) { toast("Open Food Facts ne répond pas (connexion ?). Réessaie plus tard."); }
+  $("btnOff").disabled = false; $("btnOff").textContent = "Chercher en ligne (Open Food Facts)";
 };
-$("btnClearHist").onclick = () => {
-  if (history.length && confirm("Effacer tout l'historique des pesées ?")) { history = []; store.set("history", history); renderHistory(); }
+$("btnNewFood").onclick = () => { $("newFood").style.display = "block"; $("nfName").value = $("foodSearch").value.trim(); $("nfName").focus(); };
+$("btnCancelFood").onclick = () => $("newFood").style.display = "none";
+$("btnSaveFood").onclick = () => {
+  const name = $("nfName").value.trim(), kcal = num($("nfKcal").value);
+  if (!name || kcal === null) return toast("Indique au moins le nom et les kcal pour 100 g.");
+  const f = {id: "c:" + Date.now(), name, kcal, p: num($("nfP").value) || 0, g: num($("nfG").value) || 0, l: num($("nfL").value) || 0, src: "perso"};
+  myFoods.unshift(f); store.set("foods", myFoods);
+  ["nfName", "nfKcal", "nfP", "nfG", "nfL"].forEach(id => $(id).value = "");
+  $("newFood").style.display = "none";
+  selectFood(f);
 };
+
+$("mealCat").innerHTML = Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+$("mealCat").onchange = () => { meal.cat = $("mealCat").value; store.set("meal", meal); };
+$("mealItems").onclick = e => {
+  const i = e.target.dataset.delitem; if (i === undefined) return;
+  meal.items.splice(+i, 1); store.set("meal", meal); renderMeal();
+};
+$("btnClearMeal").onclick = () => { if (confirm("Vider le repas en cours ?")) { meal = {cat: null, items: []}; store.set("meal", meal); renderMeal(); } };
+$("btnValidate").onclick = () => {
+  if (!meal.items.length) return;
+  const cat = $("mealCat").value;
+  journal.push({id: String(Date.now()), date: localDate(new Date()), t: Date.now(), cat, items: meal.items});
+  store.set("journal", journal);
+  const kcal = sum(meal.items).kcal;
+  meal = {cat: null, items: []}; store.set("meal", meal); renderMeal();
+  tare = 0; showWeight();
+  toast(`${CATS[cat]} enregistré : ${nf(kcal)} kcal ✓`);
+};
+
+$("dayPick").onchange = () => { if ($("dayPick").value) { viewDay = $("dayPick").value; renderJournal(); } };
+const shiftDay = n => { const d = parseDate(viewDay); d.setDate(d.getDate() + n); viewDay = localDate(d); renderJournal(); };
+$("dayPrev").onclick = () => shiftDay(-1);
+$("dayNext").onclick = () => shiftDay(1);
+$("dayMeals").onclick = e => {
+  const v = e.target.dataset.jdel; if (!v) return;
+  const [id, i] = v.split(":"); const entry = journal.find(x => x.id === id); if (!entry) return;
+  if (!confirm(`Supprimer « ${entry.items[+i].name} » du journal ?`)) return;
+  entry.items.splice(+i, 1);
+  if (!entry.items.length) journal = journal.filter(x => x !== entry);
+  store.set("journal", journal); renderJournal();
+};
+
+$("period").onchange = renderStats;
+$("btnCsv").onclick = exportCsv;
+$("btnPrint").onclick = printReport;
+
+for (const id of ["pSex", "pAge", "pHeight", "pWeight", "pPal", "pGoal"]) $(id).oninput = $(id).onchange = () => {
+  profile = {sex: $("pSex").value, age: $("pAge").value, height: $("pHeight").value, weight: $("pWeight").value, pal: $("pPal").value, goal: $("pGoal").value};
+  store.set("profile", profile); renderNeeds();
+};
+$("customFoods").onclick = e => {
+  const i = e.target.dataset.delfood; if (i === undefined) return;
+  if (!confirm(`Supprimer « ${myFoods[+i].name} » ? (le journal n'est pas modifié)`)) return;
+  myFoods.splice(+i, 1); store.set("foods", myFoods); renderCustomFoods();
+};
+
+const BACKUP_KEYS = ["journal", "foods", "recents", "profile", "meal", "decoder", "labels", "initCmd", "extraUuid"];
+$("btnBackup").onclick = () => {
+  const data = {app: "ma-balance", version: 2, date: new Date().toISOString()};
+  for (const k of BACKUP_KEYS) data[k] = store.get(k, null);
+  download(`ma-balance_sauvegarde_${localDate(new Date())}.json`, JSON.stringify(data, null, 1), "application/json");
+};
+$("btnRestore").onclick = () => $("restoreFile").click();
+$("restoreFile").onchange = async () => {
+  const file = $("restoreFile").files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.app !== "ma-balance") throw new Error();
+    if (!confirm("Remplacer les données actuelles par celles de la sauvegarde ?")) return;
+    for (const k of BACKUP_KEYS) if (k in data) store.set(k, data[k]);
+    location.reload();
+  } catch { toast("Ce fichier n'est pas une sauvegarde valide."); }
+  $("restoreFile").value = "";
+};
+
+// Réglage décodage / données brutes
 $("btnLabel").onclick = () => {
-  const g = parseFloat($("knownWeight").value.replace(",", "."));
+  const g = num($("knownWeight").value);
   if (!lastFrame) return alert("Aucune trame reçue pour l'instant.");
-  if (!Number.isFinite(g)) return alert("Saisis le poids affiché par la balance.");
+  if (g === null) return alert("Saisis le poids affiché par la balance.");
   labels.push({uuid: lastFrame.uuid, hex: toHex(lastFrame.bytes), grams: g});
   store.set("labels", labels); $("knownWeight").value = "";
   const c = findCandidates();
-  if (c.length && distinctNonZero() >= 2 && (!decoder || !c.some(x => JSON.stringify(x) === JSON.stringify(decoder)))) {
+  if (c.length && distinctNonZero() >= 2 && !c.some(x => JSON.stringify(x) === JSON.stringify(decoder))) {
     decoder = c[0]; store.set("decoder", decoder);
-    if (lastFrame) { const v = decode(lastFrame.uuid, lastFrame.bytes); if (v !== null) current = v; }
+    const v = decode(lastFrame.uuid, lastFrame.bytes); if (v !== null) current = v;
   }
   renderDecoder(); showWeight();
 };
-$("labels").onclick = e => {
-  const i = e.target.dataset.dellabel; if (i === undefined) return;
-  labels.splice(+i, 1); store.set("labels", labels); renderDecoder();
-};
+$("labels").onclick = e => { const i = e.target.dataset.dellabel; if (i === undefined) return; labels.splice(+i, 1); store.set("labels", labels); renderDecoder(); };
 $("candidates").onclick = e => {
   const i = e.target.dataset.cand; if (i === undefined) return;
   decoder = $("candidates")._cands[+i]; store.set("decoder", decoder);
@@ -443,8 +1019,8 @@ $("candidates").onclick = e => {
   renderDecoder(); showWeight();
 };
 $("btnResetDecoder").onclick = () => {
-  if (!confirm("Oublier le décodage et les poids associés ?")) return;
-  decoder = BW_SCF5; labels = []; store.set("decoder", null); store.set("labels", []); current = null;
+  if (!confirm("Revenir au format intégré de la BW-SCF5 et oublier les poids associés ?")) return;
+  decoder = BW_SCF5; labels = []; store.set("decoder", null); store.set("labels", []);
   renderDecoder(); showWeight();
 };
 $("setup").ontoggle = () => { if ($("setup").open) renderDecoder(); };
@@ -458,15 +1034,15 @@ $("btnCopyLog").onclick = async () => {
     "Appareil : " + (device?.name || store.get("deviceName", "?")),
     "Caractéristiques :", ...chars.map(({svc, c}) => `  ${svc} › ${c.uuid} [${["read","write","writeWithoutResponse","notify","indicate"].filter(k => c.properties[k]).join(",")}]`),
     "Poids associés :", ...labels.map(l => `  ${l.grams} g  [${shortUuid(l.uuid)}] ${l.hex}`),
-    "Décodage : " + (decoder ? describe(decoder) : "aucun"),
+    "Décodage : " + describe(decoder),
     "Journal :", ...logLines.map(l => "  " + l.text)
   ].join("\n");
   try { await navigator.clipboard.writeText(report); alert("Journal copié dans le presse-papiers."); }
   catch { prompt("Copie ce texte :", report); }
 };
 
-renderHistory(); renderDecoder(); showWeight();
-if (!decoder) $("setup").open = true;
+// Démarrage
+renderMeal(); renderSel(); showWeight();
 </script>
 </body>
 </html>
