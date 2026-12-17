@@ -83,8 +83,8 @@
   <summary>Données brutes Bluetooth</summary>
   <label>Services et caractéristiques détectés</label>
   <ul id="chars" class="mono"></ul>
-  <label for="extraUuid">UUID de service supplémentaire (si la balance n'expose rien ci-dessus, puis reconnecter)</label>
-  <input id="extraUuid" placeholder="ex. ffe0 ou 0000ffe0-0000-1000-8000-00805f9b34fb" style="width:100%">
+  <label for="extraUuid">UUID des services de la balance (un ou plusieurs, séparés par des virgules), puis Déconnecter / Connecter</label>
+  <input id="extraUuid" placeholder="ex. ffe0, 0000ffe0-0000-1000-8000-00805f9b34fb" style="width:100%">
   <label for="writeChar">Envoyer une commande (hexadécimal)</label>
   <select id="writeChar" style="width:100%;margin-bottom:6px"></select>
   <div class="flex">
@@ -269,9 +269,15 @@ function setStatus(s){ $("status").textContent = s; }
 
 function servicesList(){
   const list = [...KNOWN_SERVICES];
-  const x = $("extraUuid").value.trim().toLowerCase();
-  if (x) list.push(/^[0-9a-f]{4}$/.test(x) ? parseInt(x, 16) : /^[0-9a-f]{8}$/.test(x) ? parseInt(x, 16) : x);
-  if (decoder?.charUuid) { /* le service est retrouvé via la liste */ }
+  // Plusieurs UUID possibles, séparés par des virgules, espaces ou retours à la ligne
+  for (const raw of $("extraUuid").value.toLowerCase().split(/[\s,;]+/)) {
+    const x = raw.replace(/^0x/, "");
+    if (!x) continue;
+    if (/^[0-9a-f]{4}$|^[0-9a-f]{8}$/.test(x)) list.push(parseInt(x, 16));
+    else if (/^[0-9a-f]{32}$/.test(x)) list.push(x.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5"));
+    else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x)) list.push(x);
+    else log(`UUID ignoré (format non reconnu) : ${raw}`);
+  }
   return list;
 }
 
@@ -281,7 +287,11 @@ async function connect(){
     return;
   }
   try {
-    device = await navigator.bluetooth.requestDevice({acceptAllDevices: true, optionalServices: servicesList()});
+    // N'affiche que la balance Bewell (nom « BW-… » ou service FFE0)
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{namePrefix: "BW-"}, {services: [0xffe0]}],
+      optionalServices: servicesList()
+    });
   } catch (e) { if (e.name !== "NotFoundError") log("Erreur : " + e.message); return; }
   store.set("deviceName", device.name || "");
   device.addEventListener("gattserverdisconnected", onDisconnected);
