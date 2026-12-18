@@ -64,7 +64,12 @@ details.sub>summary{color:var(--mute);font-size:.85rem;cursor:pointer;margin-top
   box-shadow:0 10px 30px rgba(13,79,59,.28)}
 .hero::after{content:"";position:absolute;right:-40px;bottom:-60px;width:180px;height:180px;border-radius:50%;
   border:28px solid rgba(255,255,255,.06)}
-.hero-top{display:flex;justify-content:space-between;align-items:center;min-height:34px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;min-height:34px;gap:8px}
+.hero-right{display:flex;align-items:center;gap:8px}
+.unitseg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2);margin:0}
+.unitseg button{color:rgba(255,255,255,.8);padding:5px 14px;font-size:.85rem}
+.unitseg button.on{background:#fff;color:#0d4f3b}
+.unit-auto{font-size:.78rem;color:var(--mute);margin:4px 0 0}
 .badge{font-size:.78rem;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16)}
 .badge.ok{background:rgba(255,255,255,.95);color:#0d4f3b}
 .hero-weight{display:flex;align-items:baseline;justify-content:center;gap:6px;margin:4px 0 0;font-variant-numeric:tabular-nums}
