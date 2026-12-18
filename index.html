@@ -40,10 +40,15 @@
 <section class="tab on" id="tab-weigh">
   <div class="hero">
     <div class="hero-top">
-      <span id="stableBadge" class="badge" hidden></span>
-      <button id="btnTare" class="icon-btn light" title="Remettre à zéro (tare de l'appli)" disabled><svg><use href="#i-zero"/></svg><span>Tare</span></button>
+      <div class="seg small unitseg" id="unitSeg" role="radiogroup" aria-label="Unité de pesée">
+        <button data-u="g" role="radio">g</button><button data-u="ml" role="radio">ml</button>
+      </div>
+      <div class="hero-right">
+        <span id="stableBadge" class="badge" hidden></span>
+        <button id="btnTare" class="icon-btn light" title="Remettre à zéro (tare de l'appli)" disabled><svg><use href="#i-zero"/></svg><span>Tare</span></button>
+      </div>
     </div>
-    <div class="hero-weight"><span id="weight">--</span><small>g</small></div>
+    <div class="hero-weight"><span id="weight">--</span><small id="weightUnit">g</small></div>
     <div id="weightSub" class="hero-sub">Connecte la balance pour commencer</div>
     <div class="today-strip" id="todayStrip"></div>
   </div>
@@ -166,6 +171,22 @@
       <button id="btnBackup" class="btn ghost">Exporter mes données</button>
       <button id="btnRestore" class="btn ghost">Importer une sauvegarde</button>
       <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Copie automatique sur Home Assistant</h2>
+    <p class="hint">À chaque modification, une copie complète de tes données est envoyée à ton Home Assistant, qui la range sur le Raspberry Pi (une copie par jour).</p>
+    <div class="form">
+      <label for="haUrl">Adresse HTTPS de ton Home Assistant</label>
+      <input id="haUrl" type="url" inputmode="url" placeholder="https://…" spellcheck="false" autocapitalize="off">
+      <label for="haToken">Jeton d'accès longue durée</label>
+      <input id="haToken" type="password" placeholder="colle le jeton ici" spellcheck="false" autocapitalize="off" autocomplete="off">
+    </div>
+    <p class="hint" id="haState"></p>
+    <div class="actions">
+      <button id="btnHaSync" class="btn">Envoyer une copie maintenant</button>
+      <button id="btnHaRestore" class="btn ghost">Récupérer la copie du Pi</button>
     </div>
   </div>
 
