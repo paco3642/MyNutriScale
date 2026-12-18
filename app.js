@@ -12,7 +12,7 @@ const NUTRI = ["kcal", "p", "g", "l", "su", "fi", "ags", "sel"];
 // =====================================================================
 const store = {
   get(k, d){ try { const v = localStorage.getItem("balance." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v){ localStorage.setItem("balance." + k, JSON.stringify(v)); }
+  set(k, v){ localStorage.setItem("balance." + k, JSON.stringify(v)); store.onChange?.(k); }
 };
 let journal = store.get("journal", []);   // [{id, date, t, cat, items:[{name, grams, kcal, p, g, l, su, fi, ags, sel}]}]
 let myFoods = store.get("foods", []);
@@ -104,7 +104,8 @@ async function loadCiqual(){
 const KNOWN_SERVICES = [0x181d, 0x181b, 0x180a, 0x180f, 0x1800, 0x1801, 0xffe0, 0xfff0, 0xffb0, 0xffc0, 0xffd0, 0xff00, 0xffa0,
   0xfee7, 0xae00, 0x1910, 0xfe59, "6e400001-b5a3-f393-e0a9-e50e24dcca9e"];
 // Bewell BW-SCF5 : trame de 7 octets sur FFE1 « 08 07 07 B0 SS PP PP »
-// PP PP = poids en g (gros-boutiste, signé) ; SS = 01 quand la pesée est stable.
+// PP PP = poids en g (gros-boutiste) ; SS = 00 quand la pesée est verrouillée (stable), 01 pendant la mesure
+// (d'après l'application BewellConnect d'origine).
 const BW_SCF5 = {charUuid: "0000ffe1-0000-1000-8000-00805f9b34fb", type: "int", offset: 5, len: 2, le: false, signed: true, div: 1};
 let decoder = store.get("decoder", null) || BW_SCF5;
 let labels = store.get("labels", []);
@@ -167,6 +168,44 @@ function distinctNonZero(){
 let current = null, tare = 0, stable = null, lastFrame = null, selFood = null, gramsDirty = false;
 const net = () => current === null ? null : Math.round((current - tare) * 10) / 10;
 
+// ---------- Unité de pesée : g (solides) ou ml (liquides) ----------
+// Commande de la BW-SCF5 (application d'origine) : 09 05 07 C5 + unité, écrite sur FFE3.
+// Unités de la balance : 01 ml, 02 g, 03 oz, 04 fl.oz, 05 lb:oz — seuls g et ml servent en France.
+// En ml la balance affiche l'équivalent eau (1 ml = 1 g) : les valeurs nutritionnelles restent calculées sur le poids.
+const SCALE_UNIT = {ml: 0x01, g: 0x02};
+let unit = store.get("unit", "g");
+let unitPrefs = store.get("unitPrefs", {});      // choix mémorisé par aliment : {idAliment: "g" | "ml"}
+const LIQUID_GROUPS = /^(soupes|laits|eaux|boissons sans alcool|boisson alcoolisées|huiles et graisses végétales|huiles de poissons|laits et boissons infantiles)$/;
+const LIQUID_NAME = /^(lait|eau|jus|nectar|huile|vinaigre|soupe|veloute|bouillon|boisson|sirop|soda|limonade|cola|the|infusion|tisane|cafe|vin|biere|cidre|champagne|liqueur|rhum|whisky|vodka|pastis|smoothie|kefir|sauce soja)\b/;
+const SOLID_FORM = /\b(poudre|moulu|grains?|soluble|lyophilise|deshydrate|cube|tablette|seche|en feuilles?|gelifie|empresure)\b/;
+function isLiquid(f){
+  if (!f) return false;
+  if (typeof f.liq === "boolean") return f.liq;
+  const n = f.n || norm(f.name);
+  if (SOLID_FORM.test(n)) return false;                         // café moulu, lait en poudre, bouillon cube…
+  if (f.grp && LIQUID_GROUPS.test(f.grp)) return !/^(graisse|saindoux|beurre|margarine)/.test(n);
+  return LIQUID_NAME.test(n) || /^creme\b.*\b(liquide|fluide)\b/.test(n);
+}
+const foodUnit = f => unitPrefs[f.id] || (isLiquid(f) ? "ml" : "g");
+const unitLong = u => u === "ml" ? "millilitres" : "grammes";
+const ffe3 = () => chars.find(x => shortUuid(x.c.uuid) === "ffe3")?.c.uuid;
+async function setUnit(u, {why = "", remember = false} = {}){
+  if (remember && selFood) { unitPrefs[selFood.id] = u; store.set("unitPrefs", unitPrefs); }
+  const changed = u !== unit;
+  unit = u; store.set("unit", u);
+  renderUnit(why);
+  if (!changed) return;
+  const w = ffe3();
+  if (device?.gatt?.connected && w && isBW()) await writeCmd(w, toHex([0x09, 0x05, 0x07, 0xC5, SCALE_UNIT[u]]));
+}
+function renderUnit(why = ""){
+  $("unitSeg").querySelectorAll("button").forEach(b => { const on = b.dataset.u === unit; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+  $("weightUnit").textContent = unit;
+  const lbl = $("gramUnit"); if (lbl) lbl.textContent = unitLong(unit);
+  const ua = $("unitAuto"); if (ua) ua.textContent = why;
+  showWeight();
+}
+
 function showWeight(){
   const connected = !!device?.gatt?.connected;
   if (current === null) {
@@ -174,7 +213,7 @@ function showWeight(){
     $("weightSub").textContent = connected ? "Pose quelque chose sur la balance" : "Connecte la balance, ou saisis le poids à la main";
   } else {
     $("weight").textContent = fmtW(net());
-    $("weightSub").textContent = tare ? `Tare de l'appli : ${fmtW(tare)} g` : (connected ? device.name || "Balance connectée" : "");
+    $("weightSub").textContent = tare ? `Tare de l'appli : ${fmtW(tare)} ${unit}` : (connected ? device.name || "Balance connectée" : "");
   }
   const b = $("stableBadge");
   b.hidden = current === null || stable === null;
@@ -236,6 +275,9 @@ function selectFood(f){
   selFood = f; offResults = [];
   $("foodSearch").value = ""; $("foodResults").innerHTML = "";
   renderSel();
+  const u = foodUnit(f);
+  setUnit(u, {why: unitPrefs[f.id] ? `Unité choisie pour cet aliment : ${unitLong(u)}.`
+    : u === "ml" ? "Liquide : balance passée en millilitres (touche g pour peser en grammes)." : ""});
 }
 function renderSel(){
   if (!selFood) { $("selFood").innerHTML = ""; return; }
@@ -244,7 +286,8 @@ function renderSel(){
       <div class="name"><div><b>${esc(f.name)}</b>${f.grp || f.brand ? `<div class="hint" style="margin:2px 0 0">${esc(f.brand || f.grp)}</div>` : ""}</div>
         <button class="del" id="btnUnsel" aria-label="Changer d'aliment">${icon("x")}</button></div>
       <div class="per100">Pour 100 g : <b>${nf(f.kcal)} kcal</b> · P ${nf(f.p, 1)} g · G ${nf(f.g, 1)} g · L ${nf(f.l, 1)} g</div>
-      <div class="gramrow"><input id="grams" type="number" step="any" inputmode="decimal" aria-label="Poids en grammes"><span>grammes</span></div>
+      <div class="gramrow"><input id="grams" type="number" step="any" inputmode="decimal" aria-label="Quantité"><span id="gramUnit">${unitLong(unit)}</span></div>
+      <p class="unit-auto" id="unitAuto"></p>
       <div id="selNutri"></div>
       <button id="btnAdd" class="btn block" style="margin-top:12px">${icon("plus")}Ajouter au repas</button>
     </div>`;
@@ -267,7 +310,8 @@ function renderSelNutri(){
 function addToMeal(){
   const grams = num($("grams").value);
   if (!selFood || !(grams > 0)) return;
-  const it = {name: selFood.name, grams};
+  const it = {name: selFood.name, grams};       // en ml, « grams » = équivalent eau (1 ml = 1 g)
+  if (unit === "ml") it.u = "ml";
   for (const k of NUTRI) it[k] = selFood[k] ?? 0;
   meal.items.push(it);
   if (!meal.cat) meal.cat = defaultCat();
@@ -285,7 +329,7 @@ function renderMeal(){
   const cat = meal.cat || defaultCat();
   $("mealCat").innerHTML = Object.entries(CATS).map(([k, v]) => `<button role="radio" aria-checked="${k === cat}" data-cat="${k}" class="${k === cat ? "on" : ""}">${v}</button>`).join("");
   $("mealItems").innerHTML = meal.items.length ? meal.items.map((it, i) =>
-    `<li><span class="t"><b>${esc(it.name)}</b><small class="num">${fmtW(it.grams)} g</small></span>`
+    `<li><span class="t"><b>${esc(it.name)}</b><small class="num">${fmtW(it.grams)} ${it.u || "g"}</small></span>`
     + `<span class="num">${nf(forGrams(it, it.grams).kcal)} kcal</span><button class="del" data-delitem="${i}" aria-label="Retirer">${icon("x")}</button></li>`).join("")
     : `<li class="empty">Choisis un aliment, pèse-le, puis ajoute-le.<br>Répète pour chaque ingrédient.</li>`;
   const t = sum(meal.items);
@@ -326,7 +370,7 @@ function renderJournal(){
     if (!es.length) return "";
     const tot = sum(es.flatMap(e => e.items));
     return `<div class="card mealcard"><div class="card-head"><h2>${lbl}</h2><span class="kcal-tag num">${nf(tot.kcal)} kcal</span></div><ul class="list">`
-      + es.map(e => e.items.map((it, i) => `<li><span class="t"><b>${esc(it.name)}</b><small class="num">${fmtW(it.grams)} g</small></span>`
+      + es.map(e => e.items.map((it, i) => `<li><span class="t"><b>${esc(it.name)}</b><small class="num">${fmtW(it.grams)} ${it.u || "g"}</small></span>`
           + `<span class="num">${nf(forGrams(it, it.grams).kcal)} kcal</span><button class="del" data-jdel="${e.id}:${i}" aria-label="Supprimer">${icon("x")}</button></li>`).join("")).join("")
       + `</ul><div class="foot">Protéines ${nf(tot.p, 1)} g · Glucides ${nf(tot.g, 1)} g · Lipides ${nf(tot.l, 1)} g</div></div>`;
   }).join("") || `<div class="card"><ul class="list"><li class="empty">Aucun repas enregistré ce jour-là.</li></ul></div>`;
@@ -533,9 +577,10 @@ function onFrame(uuid, b){
   lastFrame = {uuid, bytes: b};
   const hex = toHex(b), a = asciiOf(b);
   log(`[${shortUuid(uuid)}] ${hex}${a ? `  "${a}"` : ""}`, uuid + hex);
-  const g = decode(uuid, b);
+  if (isBW() && b.length >= 4 && b[0] === 0x08 && b[3] === 0xC5) { log(`La balance a bien reçu le changement d'unité (${unit})`); return; }
+  const g = isBW() && b.length >= 4 && b[3] !== 0xB0 ? null : decode(uuid, b);   // seules les trames B0 portent le poids
   if (g !== null && Number.isFinite(g)) {
-    stable = isBW() && b.length === 7 && b[0] === 0x08 ? b[4] === 1 : null;
+    stable = isBW() && b.length === 7 && b[0] === 0x08 ? b[4] === 0 : null;
     if (tare !== 0 && Math.abs(g) <= 1) tare = 0;   // TARE faite sur la balance : on annule celle de l'appli
     current = g; showWeight();
   }
@@ -571,6 +616,8 @@ async function connectGatt(){
     setStatus(device.name || "Connectée", "on");
     const init = store.get("initCmd", null);
     if (init) await writeCmd(init.uuid, init.hex);
+    // La balance redémarre dans sa dernière unité : on lui renvoie celle de l'appli
+    if (ffe3() && isBW()) await writeCmd(ffe3(), toHex([0x09, 0x05, 0x07, 0xC5, SCALE_UNIT[unit]]));
   } catch (e) {
     log("Erreur de connexion : " + e.message);
     setStatus("Connecter");
@@ -624,6 +671,10 @@ document.querySelectorAll(".tabbar button").forEach(b => b.onclick = () => {
 
 $("btnConnect").onclick = () => { if (device?.gatt?.connected) { if (confirm("Déconnecter la balance ?")) { manualDisconnect = true; device.gatt.disconnect(); } } else connect(); };
 $("btnTare").onclick = () => { tare = tare ? 0 : (current ?? 0); showWeight(); };
+$("unitSeg").onclick = e => {
+  const u = e.target.closest("[data-u]")?.dataset.u; if (!u) return;
+  setUnit(u, {remember: true, why: selFood ? `Retenu : « ${selFood.name} » sera toujours pesé en ${unitLong(u)}.` : ""});
+};
 
 let searchTimer;
 $("foodSearch").oninput = () => { offResults = []; clearTimeout(searchTimer); searchTimer = setTimeout(renderResults, 120); };
@@ -645,7 +696,7 @@ $("btnOff").onclick = async () => {
   const btn = $("btnOff"); btn.disabled = true;
   try {
     const url = "https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=20&lc=fr"
-      + "&fields=code,product_name,product_name_fr,brands,nutriments&search_terms=" + encodeURIComponent(q);
+      + "&fields=code,product_name,product_name_fr,brands,nutriments,quantity,product_quantity_unit&search_terms=" + encodeURIComponent(q);
     const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status);
     const data = await r.json();
     offResults = (data.products || []).map(p => {
@@ -655,7 +706,8 @@ $("btnOff").onclick = async () => {
       if (!name || kcal == null) return null;
       return {id: "o:" + p.code, name, brand: (p.brands || "").split(",")[0].trim(), kcal: +kcal,
         p: +(n.proteins_100g || 0), g: +(n.carbohydrates_100g || 0), l: +(n.fat_100g || 0),
-        su: +(n.sugars_100g || 0), fi: +(n.fiber_100g || 0), ags: +(n["saturated-fat_100g"] || 0), sel: +(n.salt_100g || 0), src: "off"};
+        su: +(n.sugars_100g || 0), fi: +(n.fiber_100g || 0), ags: +(n["saturated-fat_100g"] || 0), sel: +(n.salt_100g || 0), src: "off",
+        liq: p.product_quantity_unit === "ml" || /\d\s*(ml|cl|l)\b/i.test(p.quantity || "")};   // vendu en volume = liquide
     }).filter(Boolean);
     if (!offResults.length) toast("Rien trouvé sur Open Food Facts.");
     renderResults();
@@ -717,12 +769,79 @@ $("customFoods").onclick = e => {
   myFoods.splice(+i, 1); store.set("foods", myFoods); renderCustomFoods();
 };
 
-const BACKUP_KEYS = ["journal", "foods", "recents", "profile", "meal", "decoder", "labels", "initCmd", "extraUuid"];
-$("btnBackup").onclick = () => {
+const BACKUP_KEYS = ["journal", "foods", "recents", "profile", "meal", "decoder", "labels", "initCmd", "extraUuid", "unitPrefs"];
+function backupData(){
   const data = {app: "ma-balance", version: 3, date: new Date().toISOString()};
   for (const k of BACKUP_KEYS) data[k] = store.get(k, null);
-  download(`mynutriscale_sauvegarde_${localDate(new Date())}.json`, JSON.stringify(data, null, 1), "application/json");
+  return data;
+}
+$("btnBackup").onclick = () => {
+  download(`mynutriscale_sauvegarde_${localDate(new Date())}.json`, JSON.stringify(backupData(), null, 1), "application/json");
 };
+
+// ---------- Copie automatique sur Home Assistant (intégration « mynutriscale_sync ») ----------
+// Le jeton reste sur ce téléphone ; il n'est jamais mis dans les sauvegardes exportées.
+const ha = {
+  url: () => (store.get("haUrl", "") || "").trim().replace(/\/+$/, ""),
+  token: () => (store.get("haToken", "") || "").trim(),
+  ready: () => /^https:\/\/.+/i.test(ha.url()) && ha.token().length > 20,
+  endpoint: () => ha.url() + "/api/mynutriscale_sync/mynutriscale",
+  headers: () => ({Authorization: "Bearer " + ha.token(), "Content-Type": "application/json"}),
+};
+let haTimer = null, haBusy = false;
+function haExplain(e, status){
+  if (status === 401) return "jeton refusé (vérifie-le ou crée-en un nouveau)";
+  if (status === 403) return "le jeton doit appartenir à un compte administrateur";
+  if (status === 404) return "intégration introuvable : est-elle installée et Home Assistant redémarré ?";
+  if (status) return `erreur ${status}`;
+  return navigator.onLine === false ? "pas de connexion Internet" : "Home Assistant injoignable (adresse, HTTPS ou réglage CORS ?)";
+}
+function renderHa(){
+  const st = store.get("haLast", null), dirty = store.get("haDirty", false);
+  $("haState").innerHTML = !ha.ready() ? "Copie automatique désactivée : indique l'adresse (https://…) et le jeton."
+    : st?.ok ? `<span class="ok">Dernière copie : ${new Date(st.t).toLocaleString("fr-FR", {dateStyle: "short", timeStyle: "short"})}</span>${dirty ? " · modifications en attente d'envoi" : ""}`
+    : st ? `<span class="bad">Échec de la copie</span> (${esc(st.err)}) · nouvel essai à la prochaine modification ou ouverture.`
+    : "Activée. La première copie partira à la prochaine modification.";
+}
+async function haSync(manual = false){
+  if (!ha.ready() || haBusy) return false;
+  haBusy = true; clearTimeout(haTimer);
+  let ok = false;
+  try {
+    const r = await fetch(ha.endpoint(), {method: "POST", headers: ha.headers(), body: JSON.stringify(backupData())});
+    if (r.ok) { ok = true; store.set("haLast", {ok: true, t: Date.now()}); store.set("haDirty", false); }
+    else store.set("haLast", {ok: false, t: Date.now(), err: haExplain(null, r.status)});
+  } catch (e) { store.set("haLast", {ok: false, t: Date.now(), err: haExplain(e)}); }
+  haBusy = false; renderHa();
+  if (manual) toast(ok ? "Copie enregistrée sur le Raspberry Pi ✓" : "Échec : " + store.get("haLast", {}).err);
+  return ok;
+}
+store.onChange = k => {
+  if (!BACKUP_KEYS.includes(k)) return;
+  store.set("haDirty", true);
+  if (ha.ready()) { clearTimeout(haTimer); haTimer = setTimeout(haSync, 5000); }   // regroupe les modifications rapprochées
+};
+// Envoi dès que l'appli passe en arrière-plan, et au démarrage s'il restait des modifications
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && store.get("haDirty", false)) haSync(); });
+$("haUrl").value = store.get("haUrl", ""); $("haToken").value = store.get("haToken", "");
+$("haUrl").onchange = () => { store.set("haUrl", $("haUrl").value.trim()); renderHa(); };
+$("haToken").onchange = () => { store.set("haToken", $("haToken").value.trim()); renderHa(); };
+$("btnHaSync").onclick = () => { if (!ha.ready()) return toast("Indique d'abord l'adresse https://… et le jeton."); haSync(true); };
+$("btnHaRestore").onclick = async () => {
+  if (!ha.ready()) return toast("Indique d'abord l'adresse https://… et le jeton.");
+  try {
+    const r = await fetch(ha.endpoint(), {headers: ha.headers()});
+    if (!r.ok) return toast(r.status === 404 ? "Aucune copie sur le Pi (ou intégration absente)." : "Échec : " + haExplain(null, r.status));
+    const data = await r.json();
+    if (data.app !== "ma-balance") return toast("La copie reçue n'est pas une sauvegarde MyNutriScale.");
+    if (!confirm(`Remplacer les données de ce téléphone par la copie du ${new Date(data.date).toLocaleString("fr-FR")} ?`)) return;
+    for (const k of BACKUP_KEYS) if (k in data) store.set(k, data[k]);
+    store.set("haDirty", false);
+    location.reload();
+  } catch (e) { toast("Échec : " + haExplain(e)); }
+};
+renderHa();
+if (store.get("haDirty", false)) haSync();
 $("btnRestore").onclick = () => $("restoreFile").click();
 $("restoreFile").onchange = async () => {
   const file = $("restoreFile").files[0]; if (!file) return;
@@ -778,6 +897,6 @@ $("btnCopyLog").onclick = async () => {
 // =====================================================================
 // Démarrage
 // =====================================================================
-renderMeal(); renderSel(); showWeight();
+renderMeal(); renderSel(); renderUnit();
 loadCiqual();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
