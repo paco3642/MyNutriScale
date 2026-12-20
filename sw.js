@@ -1,8 +1,8 @@
 // Service worker : l'appli s'ouvre instantanément et fonctionne hors connexion.
 // Stratégie « stale-while-revalidate » : on sert la copie en cache tout de suite,
 // puis on la met à jour en arrière-plan (la nouvelle version sert au lancement suivant).
-const CACHE = "mynutriscale-v8";
-const FILES = ["./", "index.html", "style.css", "app.js", "frigo.js", "ticket.js", "ciqual.json", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const CACHE = "mynutriscale-v9";
+const FILES = ["./", "index.html", "style.css", "app.js", "frigo.js", "ticket.js", "photo.js", "photo-labels.json", "ciqual.json", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
