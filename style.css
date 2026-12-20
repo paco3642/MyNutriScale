@@ -88,7 +88,7 @@ details.sub>summary{color:var(--mute);font-size:.85rem;cursor:pointer;margin-top
 .icon-btn svg{width:18px;height:18px}
 
 /* ============ Formulaires ============ */
-input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius-s);
+input,select,textarea{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:var(--radius-s);
   background:var(--surface-2);color:var(--ink);min-width:0;outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 20%,transparent)}
 label{display:block;font-size:.8rem;font-weight:600;color:var(--mute);margin:10px 0 5px}
@@ -145,6 +145,21 @@ label{display:block;font-size:.8rem;font-weight:600;color:var(--mute);margin:10p
 .shop label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
 .shop input{width:20px;height:20px;flex:none;accent-color:var(--brand)}
 .shop li.done span{text-decoration:line-through;color:var(--mute)}
+
+/* Ticket de caisse */
+label.btn{margin:0;display:inline-flex;justify-content:center;align-items:center;text-align:center;font-size:inherit}
+textarea{resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;margin-top:8px}
+.tbar.light{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
+.tbar.light>div{height:100%;background:var(--brand);border-radius:4px;transition:width .3s}
+.tklist li{flex-wrap:wrap;align-items:flex-start;gap:6px 8px}
+.tklist li.off{opacity:.5}
+.tklist .tk-top{display:flex;gap:10px;align-items:center;flex-basis:100%}
+.tklist .tk-top input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--brand)}
+.tklist .tk-top input[type=text]{flex:1;padding:8px 10px;font-weight:600}
+.tklist .tk-raw{flex-basis:100%;font-size:.72rem;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace;margin-left:30px;overflow-wrap:anywhere}
+.tklist .tk-opts{flex-basis:100%;display:grid;grid-template-columns:1fr 76px 74px;gap:6px;margin-left:30px}
+.tklist .tk-opts select,.tklist .tk-opts input{padding:7px 8px;font-size:.82rem}
+.tklist .tk-opts .tk-food{grid-column:1/-1}
 
 /* Lecteur de code-barre (plein écran) */
 .scanner{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column;
