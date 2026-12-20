@@ -94,17 +94,25 @@ function openFrForm(food, name = "", code = ""){
   (food ? $("frQty") : $("frName")).focus({preventScroll: true});
 }
 function closeFrForm(){ frDraft = null; $("frForm").hidden = true; }
+// Range un produit (sans enregistrer : l'appelant appelle saveFridge / saveShopping)
+function fridgeAdd({foodName = "", ...it}){
+  it = {foodId: null, brand: "", dlc: "", ...it, added: Date.now()};
+  // Même produit, même endroit, même date : on additionne
+  const same = fridge.find(x => x.name === it.name && x.loc === it.loc && x.dlc === it.dlc && x.u === it.u && (x.foodId || null) === (it.foodId || null));
+  if (same) same.qty = Math.round((same.qty + it.qty) * 10) / 10; else fridge.push({id: frUid(), ...it});
+  // Coché sur la liste de courses s'il y était : tous les mots de l'article (« beurre doux ») se retrouvent dans le produit
+  const hay = " " + norm(it.name + " " + foodName) + " ";
+  for (const s of shopping) {
+    const words = norm(s.name).split(" ").filter(w => w.length >= 3);
+    if (!s.done && words.length && words.every(w => hay.includes(" " + w.replace(/(s|x)$/, "")))) s.done = true;
+  }
+}
 function saveFrForm(){
   const f = frDraft?.food, name = (f ? f.name : $("frName").value).trim(), qty = num($("frQty").value);
   if (!name) return toast("Indique le nom du produit.");
   if (!(qty > 0)) return toast("Indique la quantité.");
-  const it = {foodId: f?.id || null, name, brand: f?.brand || "", qty, u: $("frUnit").value, loc: $("frWhere").value, dlc: $("frDlc").value, added: Date.now()};
-  // Même produit, même endroit, même date : on additionne
-  const same = fridge.find(x => x.name === it.name && x.loc === it.loc && x.dlc === it.dlc && x.u === it.u && (x.foodId || null) === it.foodId);
-  if (same) same.qty = Math.round((same.qty + qty) * 10) / 10; else fridge.push({id: frUid(), ...it});
-  saveFridge();
-  // Retiré de la liste de courses s'il y était
-  const s = shopping.find(x => !x.done && norm(x.name) === norm(name)); if (s) { s.done = true; saveShopping(); }
+  const it = {foodId: f?.id || null, name, brand: f?.brand || "", qty, u: $("frUnit").value, loc: $("frWhere").value, dlc: $("frDlc").value};
+  fridgeAdd(it); saveFridge(); saveShopping();
   closeFrForm(); renderFridge();
   toast(`${name} rangé${it.loc === "congel" ? " au congélateur" : it.loc === "placard" ? " au placard" : " au frigo"} ✓`);
 }
