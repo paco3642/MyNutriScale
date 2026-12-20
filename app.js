@@ -319,8 +319,9 @@ function addToMeal(){
   recents = [selFood.id, ...recents.filter(id => id !== selFood.id)].slice(0, 12);
   store.set("recents", recents);
   if (current !== null) tare = current;       // tare automatique pour l'ingrédient suivant
+  const fr = window.fridgeOnMeal?.(selFood, grams, unit);   // déduit la quantité du frigo si le produit y est
   selFood = null; renderSel(); renderMeal(); showWeight();
-  toast(current !== null ? "Ajouté ✓ — ajoute l'ingrédient suivant, la tare est faite" : "Ajouté au repas ✓");
+  toast((current !== null ? "Ajouté ✓ — ajoute l'ingrédient suivant, la tare est faite" : "Ajouté au repas ✓") + (fr ? ` · ${fr}` : ""));
 }
 
 // --- Repas en cours ---
@@ -778,6 +779,8 @@ function offToFood(p){
 // Caméra + BarcodeDetector (intégré à Chrome sur Android) ; saisie des chiffres possible dans tous les cas.
 const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
 let scanStream = null, scanTimer = null, scanBusy = false, scanLoop = null;
+let scanTarget = "meal";                    // "meal" : peser le produit ; "fridge" : le ranger dans le frigo
+const scanDone = f => scanTarget === "fridge" && window.fridgeFromScan ? window.fridgeFromScan(f) : selectFood(f);
 function gtinValid(code){
   if (!/^\d{8}$|^\d{12,14}$/.test(code)) return false;
   const d = code.split("").map(Number), check = d.pop();
@@ -827,7 +830,7 @@ async function lookupBarcode(code){
   const msg = t => $("scanMsg").textContent = t;
   // Déjà utilisé : on le reprend dans « Mes aliments », même hors connexion
   const known = myFoods.find(f => f.id === "o:" + code || f.code === code);
-  if (known) { closeScanner(); selectFood(known); toast(`${known.name} ✓`); return; }
+  if (known) { closeScanner(); scanDone(known); toast(`${known.name} ✓`); return; }
   msg(`Code ${code} : recherche sur Open Food Facts…`);
   try {
     const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}`);
@@ -835,11 +838,16 @@ async function lookupBarcode(code){
     const f = data.status === 1 && data.product ? offToFood({...data.product, code: data.product.code || code}) : null;
     if (f) {
       myFoods.unshift(f); store.set("foods", myFoods);
-      closeScanner(); selectFood(f); toast(`${f.name}${f.brand ? " — " + f.brand : ""} ✓`);
+      closeScanner(); scanDone(f); toast(`${f.name}${f.brand ? " — " + f.brand : ""} ✓`);
       return;
     }
     // Produit inconnu ou sans valeurs nutritionnelles : on propose de le créer
     closeScanner();
+    if (scanTarget === "fridge") {           // pour le frigo, un nom suffit
+      window.fridgeFromScan?.(null, data.product ? (data.product.product_name_fr || data.product.product_name || "") : "", code);
+      toast(data.product ? "Produit trouvé sans valeurs nutritionnelles : il est rangé sous son nom." : `Code ${code} inconnu : indique le nom du produit.`);
+      return;
+    }
     $("newFood").hidden = false;
     $("nfName").value = data.product ? (data.product.product_name_fr || data.product.product_name || "") : "";
     $("nfName").focus();
@@ -850,7 +858,7 @@ async function lookupBarcode(code){
     setTimeout(() => { scanBusy = false; if (scanStream && scanLoop) scanLoop(); }, 2500);
   }
 }
-$("btnScan").onclick = openScanner;
+$("btnScan").onclick = () => { scanTarget = "meal"; openScanner(); };
 $("scanClose").onclick = closeScanner;
 $("scanGo").onclick = () => {
   const c = $("scanCode").value.replace(/\D/g, "");
@@ -931,7 +939,7 @@ $("customFoods").onclick = e => {
   myFoods.splice(+i, 1); store.set("foods", myFoods); renderCustomFoods();
 };
 
-const BACKUP_KEYS = ["journal", "foods", "recents", "profile", "meal", "decoder", "labels", "initCmd", "extraUuid", "unitPrefs"];
+const BACKUP_KEYS = ["journal", "foods", "recents", "profile", "meal", "decoder", "labels", "initCmd", "extraUuid", "unitPrefs", "fridge", "shopping"];
 function backupData(){
   const data = {app: "ma-balance", version: 3, date: new Date().toISOString()};
   for (const k of BACKUP_KEYS) data[k] = store.get(k, null);
