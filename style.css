@@ -45,6 +45,7 @@ h3{font-size:.9rem;margin:16px 0 6px;color:var(--ink-2)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
 .pill.on .dot{background:#22b07d;box-shadow:0 0 0 4px color-mix(in srgb,#22b07d 25%,transparent)}
 .pill.busy .dot{background:var(--warn);animation:pulse 1s infinite}
+.pill.wait .dot{background:#2a78d6;animation:pulse 2s infinite}
 @keyframes pulse{50%{opacity:.3}}
 
 /* ============ Cartes ============ */
