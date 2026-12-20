@@ -761,6 +761,106 @@ const pickResult = li => {
 };
 $("foodResults").onclick = e => pickResult(e.target.closest("li"));
 $("foodResults").onkeydown = e => { if (e.key === "Enter") pickResult(e.target.closest("li")); };
+// Produit Open Food Facts → aliment de l'appli (valeurs pour 100 g)
+const OFF_FIELDS = "code,product_name,product_name_fr,brands,nutriments,quantity,product_quantity_unit";
+function offToFood(p){
+  const n = p.nutriments || {};
+  const kcal = n["energy-kcal_100g"] ?? (n["energy_100g"] ? n["energy_100g"] / 4.184 : null);
+  const name = (p.product_name_fr || p.product_name || "").trim();
+  if (!name || kcal == null) return null;
+  return {id: "o:" + p.code, name, brand: (p.brands || "").split(",")[0].trim(), kcal: +kcal,
+    p: +(n.proteins_100g || 0), g: +(n.carbohydrates_100g || 0), l: +(n.fat_100g || 0),
+    su: +(n.sugars_100g || 0), fi: +(n.fiber_100g || 0), ags: +(n["saturated-fat_100g"] || 0), sel: +(n.salt_100g || 0), src: "off",
+    code: p.code, liq: p.product_quantity_unit === "ml" || /\d\s*(ml|cl|l)\b/i.test(p.quantity || "")};   // vendu en volume = liquide
+}
+
+// ---------- Lecteur de code-barre ----------
+// Caméra + BarcodeDetector (intégré à Chrome sur Android) ; saisie des chiffres possible dans tous les cas.
+const BARCODE_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"];
+let scanStream = null, scanTimer = null, scanBusy = false, scanLoop = null;
+function gtinValid(code){
+  if (!/^\d{8}$|^\d{12,14}$/.test(code)) return false;
+  const d = code.split("").map(Number), check = d.pop();
+  const s = d.reverse().reduce((a, x, i) => a + x * (i % 2 ? 1 : 3), 0);
+  return (10 - s % 10) % 10 === check;
+}
+async function openScanner(){
+  $("scanner").hidden = false; $("scanCode").value = ""; scanBusy = false;
+  const msg = t => $("scanMsg").textContent = t;
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
+    msg("Ce navigateur ne sait pas lire les codes-barres avec la caméra : tape les chiffres sous le code.");
+    $("scanCode").focus(); return;
+  }
+  let formats = BARCODE_FORMATS;
+  try { const sup = await BarcodeDetector.getSupportedFormats(); formats = BARCODE_FORMATS.filter(f => sup.includes(f)); } catch {}
+  if (!formats.length) { msg("La lecture des codes-barres n'est pas disponible sur ce téléphone : tape les chiffres."); return; }
+  const detector = new BarcodeDetector({formats});
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: "environment"}, width: {ideal: 1280}}, audio: false});
+  } catch (e) {
+    msg(e.name === "NotAllowedError" ? "Accès à la caméra refusé. Autorise-le dans les réglages du site, ou tape les chiffres." : "Caméra indisponible : tape les chiffres du code.");
+    return;
+  }
+  if ($("scanner").hidden) { stopCamera(); return; }   // fermé pendant la demande d'autorisation
+  const v = $("scanVideo"); v.srcObject = scanStream; await v.play().catch(() => {});
+  msg("Vise le code-barre du produit");
+  const loop = scanLoop = async () => {
+    if (!scanStream || scanBusy) return;
+    try {
+      const codes = await detector.detect(v);
+      const c = codes.map(x => x.rawValue).find(gtinValid);
+      if (c) { if (navigator.vibrate) navigator.vibrate(80); await lookupBarcode(c); }
+    } catch {}
+    if (scanStream && !scanBusy) scanTimer = setTimeout(loop, 200);
+  };
+  loop();
+}
+function stopCamera(){
+  clearTimeout(scanTimer); scanTimer = null;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  $("scanVideo").srcObject = null;
+}
+function closeScanner(){ stopCamera(); $("scanner").hidden = true; }
+async function lookupBarcode(code){
+  if (scanBusy) return;
+  scanBusy = true;
+  const msg = t => $("scanMsg").textContent = t;
+  // Déjà utilisé : on le reprend dans « Mes aliments », même hors connexion
+  const known = myFoods.find(f => f.id === "o:" + code || f.code === code);
+  if (known) { closeScanner(); selectFood(known); toast(`${known.name} ✓`); return; }
+  msg(`Code ${code} : recherche sur Open Food Facts…`);
+  try {
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}`);
+    const data = r.status === 404 ? {status: 0} : r.ok ? await r.json() : Promise.reject(new Error(r.status));
+    const f = data.status === 1 && data.product ? offToFood({...data.product, code: data.product.code || code}) : null;
+    if (f) {
+      myFoods.unshift(f); store.set("foods", myFoods);
+      closeScanner(); selectFood(f); toast(`${f.name}${f.brand ? " — " + f.brand : ""} ✓`);
+      return;
+    }
+    // Produit inconnu ou sans valeurs nutritionnelles : on propose de le créer
+    closeScanner();
+    $("newFood").hidden = false;
+    $("nfName").value = data.product ? (data.product.product_name_fr || data.product.product_name || "") : "";
+    $("nfName").focus();
+    toast(data.product ? "Produit trouvé, mais sans valeurs nutritionnelles : recopie-les depuis l'emballage." : `Code ${code} inconnu d'Open Food Facts : crée l'aliment à partir de l'emballage.`);
+  } catch {
+    msg("Open Food Facts ne répond pas (connexion ?). Nouvel essai dans un instant…");
+    // petite pause avant de relire un code, pour ne pas renvoyer la même demande en boucle
+    setTimeout(() => { scanBusy = false; if (scanStream && scanLoop) scanLoop(); }, 2500);
+  }
+}
+$("btnScan").onclick = openScanner;
+$("scanClose").onclick = closeScanner;
+$("scanGo").onclick = () => {
+  const c = $("scanCode").value.replace(/\D/g, "");
+  if (!gtinValid(c)) return toast("Code incomplet ou mal tapé : vérifie les 8 ou 13 chiffres sous les barres.");
+  lookupBarcode(c);
+};
+$("scanCode").onkeydown = e => { if (e.key === "Enter") $("scanGo").click(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("scanner").hidden) closeScanner(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && !$("scanner").hidden) closeScanner(); });
+
 $("btnOff").onclick = async () => {
   const q = $("foodSearch").value.trim();
   if (!q) { toast("Tape d'abord le nom du produit."); $("foodSearch").focus(); return; }
@@ -770,16 +870,7 @@ $("btnOff").onclick = async () => {
       + "&fields=code,product_name,product_name_fr,brands,nutriments,quantity,product_quantity_unit&search_terms=" + encodeURIComponent(q);
     const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status);
     const data = await r.json();
-    offResults = (data.products || []).map(p => {
-      const n = p.nutriments || {};
-      const kcal = n["energy-kcal_100g"] ?? (n["energy_100g"] ? n["energy_100g"] / 4.184 : null);
-      const name = (p.product_name_fr || p.product_name || "").trim();
-      if (!name || kcal == null) return null;
-      return {id: "o:" + p.code, name, brand: (p.brands || "").split(",")[0].trim(), kcal: +kcal,
-        p: +(n.proteins_100g || 0), g: +(n.carbohydrates_100g || 0), l: +(n.fat_100g || 0),
-        su: +(n.sugars_100g || 0), fi: +(n.fiber_100g || 0), ags: +(n["saturated-fat_100g"] || 0), sel: +(n.salt_100g || 0), src: "off",
-        liq: p.product_quantity_unit === "ml" || /\d\s*(ml|cl|l)\b/i.test(p.quantity || "")};   // vendu en volume = liquide
-    }).filter(Boolean);
+    offResults = (data.products || []).map(offToFood).filter(Boolean);
     if (!offResults.length) toast("Rien trouvé sur Open Food Facts.");
     renderResults();
   } catch { toast("Open Food Facts ne répond pas. Réessaie plus tard."); }
