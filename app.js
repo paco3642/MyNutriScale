@@ -939,7 +939,7 @@ $("customFoods").onclick = e => {
   myFoods.splice(+i, 1); store.set("foods", myFoods); renderCustomFoods();
 };
 
-const BACKUP_KEYS = ["journal", "foods", "recents", "profile", "meal", "decoder", "labels", "initCmd", "extraUuid", "unitPrefs", "fridge", "shopping"];
+const BACKUP_KEYS = ["journal", "foods", "recents", "profile", "meal", "decoder", "labels", "initCmd", "extraUuid", "unitPrefs", "fridge", "shopping", "ticketMap"];
 function backupData(){
   const data = {app: "ma-balance", version: 3, date: new Date().toISOString()};
   for (const k of BACKUP_KEYS) data[k] = store.get(k, null);
