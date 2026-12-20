@@ -126,6 +126,26 @@ label{display:block;font-size:.8rem;font-weight:600;color:var(--mute);margin:10p
 .chip svg{width:16px;height:16px}
 .chip:disabled{opacity:.5}
 
+/* Frigo */
+.fridge li{flex-wrap:wrap;cursor:pointer}
+.fridge .qty{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dlc{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:650;margin-top:3px}
+.dlc::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.dlc.st-ok{color:var(--brand-ink)}
+.dlc.st-soon{color:var(--warn)}
+.dlc.st-late{color:var(--danger)}
+.dlc.st-none{color:var(--mute)}
+.dlc.st-none::before{background:transparent;border:1.5px solid currentColor;width:6px;height:6px}
+.fr-tools{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:4px;cursor:default}
+.fr-tools input{width:90px;flex:0 0 auto;padding:7px 10px}
+.fr-alert{border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.86rem;background:color-mix(in srgb,var(--danger) 10%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)}
+.fr-alert.soon{background:color-mix(in srgb,var(--warn) 10%,var(--surface));border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.shop li{justify-content:flex-start}
+.shop label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.shop input{width:20px;height:20px;flex:none;accent-color:var(--brand)}
+.shop li.done span{text-decoration:line-through;color:var(--mute)}
+
 /* Lecteur de code-barre (plein écran) */
 .scanner{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column;
   padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
@@ -237,6 +257,9 @@ pre#log{max-height:240px;overflow:auto;background:var(--surface-2);border-radius
 .tabbar button{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;
   color:var(--mute);font:inherit;font-size:.7rem;font-weight:600;padding:6px 0;border-radius:14px;cursor:pointer}
 .tabbar svg{width:24px;height:24px;padding:3px 14px;box-sizing:content-box;border-radius:999px;transition:background .2s}
+.tabbar button{position:relative}
+.tabbadge{position:absolute;top:0;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);
+  color:#fff;font-size:.68rem;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--surface)}
 .tabbar button.on{color:var(--brand-ink)}
 .tabbar button.on svg{background:var(--brand-soft)}
 
