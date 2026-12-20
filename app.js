@@ -544,6 +544,8 @@ function setStatus(text, state){
   $("status").textContent = text;
   $("btnConnect").classList.toggle("on", state === "on");
   $("btnConnect").classList.toggle("busy", state === "busy");
+  $("btnConnect").classList.toggle("wait", state === "wait");
+  $("btnConnect").title = state === "wait" ? "L'appli se reconnectera dès que la balance s'allume" : "";
 }
 function servicesList(){
   const list = [...KNOWN_SERVICES];
@@ -566,9 +568,63 @@ async function connect(){
     device = await navigator.bluetooth.requestDevice({filters: [{namePrefix: "BW-"}, {services: [0xffe0]}], optionalServices: servicesList()});
   } catch (e) { if (e.name !== "NotFoundError") log("Erreur : " + e.message); return; }
   store.set("deviceName", device.name || "");
-  device.addEventListener("gattserverdisconnected", onDisconnected);
+  store.set("deviceId", device.id);
+  adoptDevice(device);
   await connectGatt();
 }
+function adoptDevice(d){
+  device = d;
+  if (d._mns) return;                   // écouteurs déjà posés
+  d._mns = true;
+  d.addEventListener("gattserverdisconnected", onDisconnected);
+  d.addEventListener("advertisementreceived", () => { if (autoOn && !d.gatt.connected) tryReconnect("annonce reçue"); });
+}
+
+// ---------- Reconnexion automatique ----------
+// Tant que la page est ouverte, l'appli guette la balance et s'y reconnecte dès qu'elle se rallume :
+//  - par les annonces Bluetooth (watchAdvertisements) quand le navigateur le permet,
+//  - sinon par une tentative de connexion toutes les 4 s.
+let autoOn = false, autoTimer = null, reconnecting = false;
+async function tryReconnect(why){
+  if (!device || device.gatt.connected || reconnecting || document.visibilityState !== "visible") return;
+  reconnecting = true;
+  try {
+    // une tentative ne doit pas rester bloquée si la balance est éteinte
+    await Promise.race([device.gatt.connect(), new Promise((_, rej) => setTimeout(() => rej(new Error("délai dépassé")), 8000))]);
+    log(`Balance retrouvée (${why})`);
+    await connectGatt(true);
+  } catch {
+    if (device.gatt.connected) try { device.gatt.disconnect(); } catch {}
+  }
+  reconnecting = false;
+}
+function startAutoReconnect(){
+  if (!device) return;
+  autoOn = true;
+  setStatus("En attente…", "wait");
+  if (device.watchAdvertisements && !device.watchingAdvertisements) device.watchAdvertisements().catch(() => {});
+  clearInterval(autoTimer);
+  autoTimer = setInterval(() => tryReconnect("nouvel essai"), 4000);
+  tryReconnect("nouvel essai");
+}
+function stopAutoReconnect(){
+  autoOn = false; clearInterval(autoTimer); autoTimer = null;
+  try { if (device?.watchingAdvertisements) device.unwatchAdvertisements?.(); } catch {}
+}
+// Au lancement : si le navigateur se souvient de la balance autorisée, on la guette sans rien demander
+async function autoStart(){
+  if (!navigator.bluetooth?.getDevices) return;
+  try {
+    const list = await navigator.bluetooth.getDevices();
+    const id = store.get("deviceId", null), name = store.get("deviceName", "");
+    const d = list.find(x => x.id === id) || list.find(x => name && x.name === name) || list.find(x => /^BW-/i.test(x.name || ""));
+    if (!d) return;
+    adoptDevice(d);
+    log(`Balance mémorisée : ${d.name || "?"} — connexion automatique activée`);
+    startAutoReconnect();
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && autoOn) tryReconnect("retour dans l'appli"); });
 function onValue(e){
   const v = e.target.value;
   onFrame(e.target.uuid, new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
@@ -587,53 +643,68 @@ function onFrame(uuid, b){
   $("btnLabel").disabled = false;
   if ($("setup").open) renderDecoder();
 }
-async function connectGatt(){
-  setStatus("Connexion…", "busy");
+// Connexion « légère » à la balance Bewell : uniquement FFE1 (poids) et FFE3 (commandes), comme l'appli
+// d'origine. On ne lit rien d'autre : lire les caractéristiques protégées fait demander le code PIN par Android.
+async function connectBewell(server){
+  const svc = await server.getPrimaryService(0xffe0);
+  const cs = await svc.getCharacteristics();
+  return cs.map(c => ({svc: svc.uuid, c}));
+}
+async function connectFull(server){
+  const out = [];
+  for (const s of await server.getPrimaryServices()) {
+    let cs = [];
+    try { cs = await s.getCharacteristics(); } catch {}
+    for (const c of cs) out.push({svc: s.uuid, c});
+  }
+  return out;
+}
+async function connectGatt(auto = false){
+  if (!auto) setStatus("Connexion…", "busy");
   try {
-    const server = await device.gatt.connect();
-    const services = await server.getPrimaryServices();
+    const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+    const full = $("fullScan").checked || !/^BW-/i.test(device.name || "");
     chars = [];
-    for (const s of services) {
-      let cs = [];
-      try { cs = await s.getCharacteristics(); } catch {}
-      for (const c of cs) chars.push({svc: s.uuid, c});
-    }
+    if (!full) try { chars = await connectBewell(server); } catch { log("Service FFE0 introuvable : connexion complète"); }
+    if (!chars.length) chars = await connectFull(server);
     renderChars();
     if (!chars.length) log("Aucune caractéristique accessible. Indique l'UUID du service de la balance, puis reconnecte.");
     for (const {c} of chars) {
       if (c.properties.notify || c.properties.indicate) {
+        c.removeEventListener("characteristicvaluechanged", onValue);
         c.addEventListener("characteristicvaluechanged", onValue);
         try { await c.startNotifications(); log(`Abonné à ${shortUuid(c.uuid)}`); }
         catch (e) { log(`Abonnement impossible à ${shortUuid(c.uuid)} : ${e.message}`); }
       }
     }
-    for (const {c} of chars) {
+    if (full) for (const {c} of chars) {
       if (c.properties.read) {
         try { const v = await c.readValue(), b = new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)), a = asciiOf(b);
               log(`Lecture ${shortUuid(c.uuid)} : ${toHex(b)}${a ? `  "${a}"` : ""}`); } catch {}
       }
     }
+    stopAutoReconnect(); autoOn = true;      // reste « armé » pour la prochaine extinction
     setStatus(device.name || "Connectée", "on");
+    if (auto && navigator.vibrate) navigator.vibrate(40);
     const init = store.get("initCmd", null);
     if (init) await writeCmd(init.uuid, init.hex);
     // La balance redémarre dans sa dernière unité : on lui renvoie celle de l'appli
     if (ffe3() && isBW()) await writeCmd(ffe3(), toHex([0x09, 0x05, 0x07, 0xC5, SCALE_UNIT[unit]]));
   } catch (e) {
+    showWeight();
+    if (auto) throw e;
     log("Erreur de connexion : " + e.message);
-    setStatus("Connecter");
+    startAutoReconnect();
+    return;
   }
   showWeight();
 }
 let manualDisconnect = false;
-async function onDisconnected(){
-  setStatus("Connecter");
+function onDisconnected(){
   current = null; stable = null; tare = 0; showWeight();
-  if (manualDisconnect) { manualDisconnect = false; return; }
-  log("Connexion perdue (la balance s'est peut-être éteinte), nouvelle tentative…");
-  for (let i = 0; i < 3 && device && !device.gatt.connected; i++) {
-    await new Promise(r => setTimeout(r, 1500));
-    try { await connectGatt(); } catch {}
-  }
+  if (manualDisconnect) { manualDisconnect = false; stopAutoReconnect(); setStatus("Connecter"); return; }
+  log("Balance déconnectée (éteinte ?) : elle sera reconnectée automatiquement dès qu'elle se rallume.");
+  startAutoReconnect();
 }
 function renderChars(){
   $("chars").innerHTML = chars.map(({svc, c}) => {
@@ -899,4 +970,7 @@ $("btnCopyLog").onclick = async () => {
 // =====================================================================
 renderMeal(); renderSel(); renderUnit();
 loadCiqual();
+$("fullScan").checked = !!store.get("fullScan", false);
+$("fullScan").onchange = () => store.set("fullScan", $("fullScan").checked);
+autoStart();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
